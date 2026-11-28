@@ -153,31 +153,44 @@ def run_analytics_refresh() -> None:
         print("Updated scoreboard.csv with latest platform stats.")
 
 
-def run_scheduled_publishes(dry_run: bool = False) -> None:
+def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None = None) -> list[str]:
+    """Upload at most 1 clip per platform only when its 05:00 or 18:00 IST slot is in window (no bulk uploads)."""
     items = load_approved_queue()
     if not items:
         print("No items in approved_queue.json.")
-        return
+        return []
 
-    now_utc = dt.datetime.now(dt.timezone.utc)
+    now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
     ledger = fp.load_json(LEDGER_PATH, {"submissions": []})
 
     has_yt_creds = all(os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     has_ig_creds = bool(os.environ.get("IG_ACCESS_TOKEN", "").strip())
+    published_platforms_this_run: set[str] = set()
+    triggered: list[str] = []
 
     for item in items:
         if not item.get("approved"):
             continue
         post_id = item["post_id"]
         sched_dt = fp.parse_iso_dt(item["scheduled_time_ist"])
+        diff_min = (now_utc - sched_dt).total_seconds() / 60.0
+        # Only upload inside active slot window (-45 min before slot to +120 min after slot)
+        in_window = -45.0 <= diff_min <= 120.0
+
         video_path = BASE_DIR / item["video"]
         if not video_path.exists():
             print(f"Skipping {post_id}: video not found at {video_path}")
             continue
 
-        # YouTube: can schedule ahead via publishAt if YT creds exist
-        if "youtube" in item.get("platforms", []) and not already_submitted(ledger, post_id, "youtube"):
-            if has_yt_creds or dry_run:
+        # YouTube: 1 Short per slot window (no bulk ahead-of-time uploading)
+        if (
+            "youtube" in item.get("platforms", [])
+            and "youtube" not in published_platforms_this_run
+            and not already_submitted(ledger, post_id, "youtube")
+        ):
+            if not in_window:
+                print(f"{post_id} (youtube): slot {item['scheduled_time_ist']} not in active window ({diff_min:.0f}m).")
+            elif has_yt_creds or dry_run:
                 cmd = [
                     sys.executable,
                     str(BASE_DIR / "free_post.py"),
@@ -199,13 +212,17 @@ def run_scheduled_publishes(dry_run: bool = False) -> None:
                 if dry_run:
                     cmd.append("--dry-run")
                 subprocess.run(cmd, check=False)
+                published_platforms_this_run.add("youtube")
+                triggered.append(f"{post_id}:youtube")
             else:
                 print(f"{post_id} (youtube): waiting for YT_CLIENT_ID/SECRET/REFRESH_TOKEN secrets.")
 
-        # Instagram: Graph API publishes immediately, so trigger within [-35m, +90m] of slot
-        if "instagram" in item.get("platforms", []) and not already_submitted(ledger, post_id, "instagram"):
-            diff_min = (now_utc - sched_dt).total_seconds() / 60.0
-            in_window = -35.0 <= diff_min <= 90.0
+        # Instagram: 1 Reel per slot window
+        if (
+            "instagram" in item.get("platforms", [])
+            and "instagram" not in published_platforms_this_run
+            and not already_submitted(ledger, post_id, "instagram")
+        ):
             gh_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
             gh_ref = os.environ.get("GITHUB_REF_NAME", "main").strip() or "main"
             video_url = item.get("video_url") or (
@@ -213,7 +230,9 @@ def run_scheduled_publishes(dry_run: bool = False) -> None:
                 if gh_repo
                 else None
             )
-            if (has_ig_creds and in_window) or dry_run:
+            if not in_window:
+                print(f"{post_id} (instagram): slot {item['scheduled_time_ist']} not in active window ({diff_min:.0f}m).")
+            elif has_ig_creds or dry_run:
                 cmd = [
                     sys.executable,
                     str(BASE_DIR / "free_post.py"),
@@ -239,10 +258,12 @@ def run_scheduled_publishes(dry_run: bool = False) -> None:
                 if dry_run:
                     cmd.append("--dry-run")
                 subprocess.run(cmd, check=False)
-            elif not has_ig_creds:
-                print(f"{post_id} (instagram): waiting for IG_ACCESS_TOKEN secret.")
+                published_platforms_this_run.add("instagram")
+                triggered.append(f"{post_id}:instagram")
             else:
-                print(f"{post_id} (instagram): slot {item['scheduled_time_ist']} not in active window yet ({diff_min:.0f}m).")
+                print(f"{post_id} (instagram): waiting for IG_ACCESS_TOKEN secret.")
+
+    return triggered
 
 
 def main() -> None:
