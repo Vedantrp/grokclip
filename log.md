@@ -1,0 +1,88 @@
+# Production & Scout Log
+
+> Every published/queued post gets a full entry (hook, caption, YT title, source URL & creation timestamp, credit, proof frame path, live links, human approval status, experiment ID, send-test line, and QA notes).
+> Every rejected scout candidate is logged below with the exact reason so future runs skip it immediately.
+
+---
+
+## Queued / Pending Human Approval (First 3 Test Clips)
+
+### GTA-001 — BanksAtkin Low-Poly Cop Car Chaos
+- **Date / Time (IST):** `2026-11-29 05:00 IST` (proposed — Daily Slot 1)
+- **Approval:** **APPROVED by human (`2026-11-28 22:23 IST`)** (rendered & QA-checked `2026-11-28 22:15 IST`)
+- **Source URL & Created At:** `https://www.twitch.tv/banksatkin/clip/FaithfulRefinedAnteaterCurseLit-mlE3hLPIconBXi6n` (`2026-11-28T16:08:30Z`)
+- **Credit:** `@banksatkin (Twitch)`
+- **Proof Frame:** [GTA-001_proof.png](file:///c:/Users/vedan/OneDrive/Desktop/Clipper/proof_frames/GTA-001_proof.png) (GTA 6 Vice City jewelry robbery street, `JASON'S '72 TULIP`, white/blue Vice City `POLICE` cruiser, pink/white HUD)
+- **Pillar / Experiment:** Glitch / Cop Chaos | `EXP-R1` (keyword `"GTA 6"` in frame-1 hook + caption)
+- **Send Test:** Friend who pre-ordered GTA 6 -> `"bro waited 13 years for this cop car"`
+- **Hook Text:** `"13 YEARS FOR THIS GTA 6 COP CAR"` | **Punchlines:** `"PS1 GRAPHICS IN VICE CITY"`, `"INSURANCE: DENIED"` (0.7s freeze)
+- **YT Title:** `13 years for this GTA 6 cop car 💀`
+- **Caption:**
+  ```text
+  waited 13 years for this gta 6 cop car 💀
+  Credit: @banksatkin (Twitch)
+  #gta6 #banksatkin #vicecity #gaming #funnymoments
+  ```
+- **IG First Comment:** `Would you pull over or keep driving if that pulled up behind you?`
+- **QA Notes:** `15.47s`, `1080x1920@30fps`, mean loudness `-18.2 dB` (`max=-0.6 dB`). Inspected `qa_hook.png`, `qa_flash.png`, `qa_payoff.png`, `qa_end.png`: facecam clean on top, no text overlap, crisp white flash, proofread subtitles, `blotato_post.py --dry-run` passed.
+- **Live Links:** `IG: pending approval | YT: pending approval`
+
+### GTA-002 — DarkViperAU "Speedrun" Highway Flip
+- **Date / Time (IST):** `2026-11-29 18:00 IST` (proposed — Daily Slot 2)
+- **Approval:** **APPROVED by human (`2026-11-28 22:23 IST`)** (rendered & QA-checked `2026-11-28 22:16 IST`)
+- **Source URL & Created At:** `https://www.twitch.tv/darkviperau/clip/BlatantBlushingSwordHeyGirl-ZpgZ3V-f6TPc7zFv` (`2026-11-28T01:17:45Z`)
+- **Credit:** `@darkviperau (Twitch)`
+- **Proof Frame:** [GTA-002_proof.png](file:///c:/Users/vedan/OneDrive/Desktop/Clipper/proof_frames/GTA-002_proof.png) (`1 SOUTH Leonida Keys` highway sign, Grassrivers National Wildlife Refuge sign, Lucia & Jason in pickup, GTA 6 compass & minimap)
+- **Pillar / Experiment:** Instant Karma / Called-It | `EXP-R1` + `EXP-R4`
+- **Send Test:** Friend who always takes reckless shortcuts -> `"bro driving on 'speedrun strats'"`
+- **Hook Text:** `"GTA 6 SPEEDRUN STRATS HIT DIFFERENT"` | **Punchlines:** `"HE CALLED IT A SPEEDRUN"`, `"LUCIA DID NOT EVEN BLINK"` (0.5x slow-mo on flip)
+- **YT Title:** `GTA 6 speedrun strats with Lucia 😂`
+- **Caption:**
+  ```text
+  he really called this a gta 6 speedrun 😂
+  Credit: @darkviperau (Twitch)
+  #gta6 #darkviperau #lucia #gaming #funnymoments
+  ```
+- **IG First Comment:** `Who in your squad drives exactly like this?`
+- **QA Notes:** `16.07s`, `1080x1920@30fps`, mean loudness `-16.8 dB` (`max=-0.0 dB`). Re-cropped bottom gameplay `[450, 120, 1200, 1120]` to eliminate burned-in Twitch/in-game caption strip; inspected `qa_hook.png` and `qa_end.png`, clean stack, `blotato_post.py --dry-run` passed.
+- **Live Links:** `IG: pending approval | YT: pending approval`
+
+### GTA-003 — Quin69 "Clean Getaway" Into Vice City River
+- **Date / Time (IST):** `2026-11-30 05:00 IST` (proposed — Day 2 Slot 1)
+- **Approval:** **APPROVED by human (`2026-11-28 22:23 IST`)** (rendered & QA-checked `2026-11-28 22:15 IST`)
+- **Source URL & Created At:** `https://www.twitch.tv/quin69/clip/StormyThankfulHamburgerMoreCowbell-RREUCZR4iWXU7A0Q` (`2026-11-27T20:58:55Z`)
+- **Credit:** `@quin69 (Twitch)`
+- **Proof Frame:** [GTA-003_proof.png](file:///c:/Users/vedan/OneDrive/Desktop/Clipper/proof_frames/GTA-003_proof.png) (Vice City River boardwalk, `Nagasaki Carbon RS`, GTA 6 wanted stars & HUD)
+- **Pillar / Experiment:** Cop Chase / Instant Karma | `EXP-R2` (13.87s tight cut)
+- **Send Test:** GTA heist buddy -> `"bro's 'clean getaway' route"`
+- **Hook Text:** `"GTA 6 ESCAPE PLAN: ZERO SURVIVORS"` | **Punchlines:** `"FAMOUS LAST WORDS"`, `"CLEAN GETAWAY"` (0.6s freeze), `"TASK FAILED SUCCESSFULLY"`
+- **YT Title:** `GTA 6 getaway plan went straight into the river 😭`
+- **Caption:**
+  ```text
+  cleanest gta 6 getaway plan ever 😭
+  Credit: @quin69 (Twitch)
+  #gta6 #quin69 #vicecity #gaming #funnymoments
+  ```
+- **IG First Comment:** `Did that count as losing the cops or just losing the bike?`
+- **QA Notes:** `13.87s`, `1080x1920@30fps`, mean loudness `-18.5 dB` (`max=-1.5 dB`). Cropped out bottom burned-in Twitch captions; inspected `qa_hook.png`, `qa_flash.png`, `qa_payoff.png`, `qa_end.png`, `blotato_post.py --dry-run` passed.
+- **Live Links:** `IG: pending approval | YT: pending approval`
+
+---
+
+## Scout Rejects Log
+
+- `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
+- `2026-11-28` | `https://www.youtube.com/watch?v=S7k8ekOrncg` (`DarkViperAU Clips`) — Rejected: story character spoiler.
+- `2026-11-28` | `https://www.youtube.com/watch?v=XGAnbSjDUSA` (`GTA 6 Daily Wire`) — Rejected: Nov 24 recap (>24h old source clips).
+- `2026-11-28` | `https://www.youtube.com/watch?v=fU6RuIaG2C4` (`ViceReel`) — Rejected: physics comparison essay, no streamer facecam.
+- `2026-11-28` | `https://www.youtube.com/watch?v=rFn_PG7G6Q8` (`Ludloss`) — Rejected: commentary/drama, not gameplay chaos.
+- `2026-11-28` | `https://www.youtube.com/watch?v=gmttR6pYR5Y` & `z3WyvZcQ83E` (`Biboo / VClips Ch`) — Rejected: VTuber avatar, no real facecam.
+- `2026-11-28` | `https://www.youtube.com/watch?v=QQedfICcp_o` & `zTYgQxIJHks` (`DarkViperAU Clips`) — Rejected: heavily pre-edited full-screen chat/cam zooms + GTA V flashback.
+- `2026-11-28` | `https://www.youtube.com/watch?v=NdysHj0E_SI` (`GTA 6 Shorts`) — Rejected: pre-edited vertical stretched cam + baked title + weak payoff.
+- `2026-11-28` | `https://www.youtube.com/watch?v=VTdXMDitAvk` (`StreamerWorld`) — Rejected: GTA V FiveM disguised with a GTA 6 cutscene splice + baked top banner/captions.
+- `2026-11-28` | `https://www.youtube.com/watch?v=5pB3um51pns` (`CrazyClips`) — Rejected: third-party AI voiceover intro & channel promo.
+- `2026-11-28` | `https://www.twitch.tv/acie/clip/GenerousAntediluvianEggnogBrokeBack-Anl054WDfH6ynTIs` — Rejected: sexual content on contact sheet.
+- `2026-11-28` | `https://www.twitch.tv/alekslevo/clip/DeterminedTransparentJalapenoSeemsGood-yef2wTs6TCgC6v49` — Rejected: calm parachute gliding, no funny payoff.
+- `2026-11-28` | `https://www.twitch.tv/insym/clip/ZealousVainHamburgerHassaanChop-EamZHaj4tLBryAQu` — Rejected: green-screen cam without border + mild/low-arousal payoff.
+- `2026-11-28` | `https://www.twitch.tv/stormfall33/clip/HonestDelightfulPigeonFeelsBadMan-WDRLOhUsGf1rnD6S` — Rejected: slow setup / menu browsing before weak scooter crash.
+- `2026-11-28` | Twitch NSFW titles (`jynxzi`, `morgpie`, `joe_bartolozzi`, `emongg`) — Skipped: likely sexual/NSFW content.

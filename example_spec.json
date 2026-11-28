@@ -1,0 +1,22 @@
+{
+  "src": "source.mp4",
+  "out": "GTA-001.mp4",
+  "credit": "@StreamerHandle (Twitch)",
+  "layout": "stack",
+  "facecam": [230, 620, 410, 460],
+  "game": [640, 110, 760, 816],
+  "teaser": {"start": 22.4, "end": 24.9},
+  "teaser_text": "GTA 6 PLANES HAVE ZERO CHILL",
+  "keep": [[14.8, 27.8]],
+  "slowmo": [
+    {"start": 24.8, "end": 25.6, "speed": 0.45}
+  ],
+  "freeze": [
+    {"at": 26.5, "duration": 0.7, "text": "INSURANCE: DENIED"}
+  ],
+  "punchlines": [
+    {"start": 15.5, "end": 18.8, "text": "HE PROMISED CHAT NO MORE CRASHING"}
+  ],
+  "subtitles": "hand-timed.srt",
+  "volume": 1.4
+}

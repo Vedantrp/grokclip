@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GTA 6 Clipping CEO Dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --ig: #e1306c;
+      --yt: #ff3b30;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container { max-width: 1240px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .grid { display: grid; gap: 16px; margin-bottom: 18px; }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 12px 0; font-size: 1.05rem; color: #f0f6fc; }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.7rem; font-weight: 700; margin: 4px 0; }
+    .kpi-sub { font-size: 0.85rem; color: var(--muted); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: #21262d; border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(63,185,80,0.4); }
+    .pill.warn { color: var(--warn); border-color: rgba(210,153,34,0.4); }
+    .pill.bad { color: var(--bad); border-color: rgba(248,81,73,0.4); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    .bar-wrap { background: #21262d; border-radius: 6px; height: 8px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    ul { margin: 6px 0 0 18px; padding: 0; }
+    li { margin-bottom: 6px; }
+    .empty { color: var(--muted); font-style: italic; padding: 8px 0; }
+    .chart-box { width: 100%; min-height: 140px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>GTA 6 Clipping CEO Dashboard</h1>
+        <div class="meta" id="page-meta">Loading...</div>
+      </div>
+      <div id="health-badge"></div>
+    </header>
+
+    <div class="grid grid-4" id="kpi-cards"></div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Views Over Time (IG Reels vs YT Shorts)</h2>
+        <div id="views-chart" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <h2>What's Working &amp; What's Not</h2>
+        <div id="insights-box"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Top Clips (by Share/Send Rate)</h2>
+        <div id="top-clips"></div>
+      </div>
+      <div class="card">
+        <h2>Stuck-Post Flags &amp; Monetization Readiness</h2>
+        <div id="health-monetization"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 18px;">
+      <h2>Posting Queue &amp; Pending Approvals</h2>
+      <div id="queue-table"></div>
+    </div>
+
+    <div class="card" style="margin-bottom: 18px;">
+      <h2>Active &amp; Queued Experiments</h2>
+      <div id="experiments-table"></div>
+    </div>
+
+    <div class="card">
+      <h2>All Published Clips (Scoreboard)</h2>
+      <div id="clips-table"></div>
+    </div>
+  </div>
+
+<!-- DASHBOARD_DATA_START -->
+<script id="dashboard-data" type="application/json">
+{
+  "generated_at_ist": "2026-11-28 22:56 IST",
+  "page": {
+    "niche": "GTA 6 Funny Moments",
+    "platforms": [
+      "Instagram Reels",
+      "YouTube Shorts"
+    ],
+    "timezone": "IST (UTC+05:30) \u2014 05:00 & 18:00 Daily",
+    "scheduler": "100% Free (free_post.py: YT/IG Official APIs or Native Studio)"
+  },
+  "platforms": {
+    "instagram": {
+      "label": "Instagram Reels",
+      "posts": 0,
+      "total_views": 0,
+      "followers": 0,
+      "share_rate": 0.0,
+      "like_rate": 0.0,
+      "comment_rate": 0.0
+    },
+    "youtube": {
+      "label": "YouTube Shorts",
+      "posts": 0,
+      "total_views": 0,
+      "followers": 0,
+      "share_rate": 0.0,
+      "like_rate": 0.0,
+      "comment_rate": 0.0
+    }
+  },
+  "views_over_time": [],
+  "clips": [],
+  "top_clips": [],
+  "insights": {
+    "working": [
+      "3 initial test clips (GTA-001..GTA-003) cut, proof-framed, and dry-run verified."
+    ],
+    "not_working": [
+      "No live posts published yet \u2014 awaiting approval & Blotato API key/account IDs to begin data collection."
+    ]
+  },
+  "experiments": [
+    {
+      "id": "EXP-R1",
+      "status": "Queued",
+      "variable": "Keyword in frame-1 hook (`GTA 6` / `LUCIA` / `JASON`) vs. generic hook",
+      "metric": "YT `Viewed %` & 24h Views; IG Non-follower Reach",
+      "sample_size": "6 per arm",
+      "rule": "Kill if trailing by `>= 20%` after 6 pairs."
+    },
+    {
+      "id": "EXP-R2",
+      "status": "Queued",
+      "variable": "`12\u201316s` tight cut vs. `17\u201322s` cut",
+      "metric": "YT `APV %`; IG `Avg Watch Time / Length`",
+      "sample_size": "6 per arm",
+      "rule": "Kill loser if `APV %` trails by `>= 10` pts."
+    },
+    {
+      "id": "EXP-R3",
+      "status": "Queued",
+      "variable": "Provocative claim vs. relatable meme hook",
+      "metric": "IG `Sends / Reach`; YT `Like Rate`",
+      "sample_size": "6 per arm",
+      "rule": "Keep higher `Sends / Reach` (target `>= 1.0%`)."
+    },
+    {
+      "id": "EXP-R4",
+      "status": "Queued",
+      "variable": "Instant Karma vs. NPC Absurdity pillar",
+      "metric": "`Sends / Reach` + `Comment Rate` at 24h",
+      "sample_size": "5 per pillar",
+      "rule": "Queue 24h follow-ups on `>= 3x` median winners."
+    },
+    {
+      "id": "EXP-R5",
+      "status": "Queued",
+      "variable": "Concise `< 55` char YT keyword title + IG first-comment debate prompt vs. caption-only",
+      "metric": "YT `24h Views`; IG `Comment Rate`",
+      "sample_size": "6 per arm",
+      "rule": "Keep whichever lifts `Comment Rate` without hurting shares/Viewed %."
+    },
+    {
+      "id": "EXP-R6",
+      "status": "Queued",
+      "variable": "IST overnight global slots (`01:30\u201306:30 IST`) vs. daytime slots",
+      "metric": "`24h Median Views` per slot",
+      "sample_size": "4 per slot (2 wks)",
+      "rule": "Kill any slot `>= 30%` under daytime median after 2 weeks."
+    }
+  ],
+  "queue": [
+    {
+      "post_id": "GTA-001",
+      "title": "GTA-001 \u2014 BanksAtkin Low-Poly Cop Car Chaos",
+      "slot": "`2026-11-29 05:00 IST` (proposed \u2014 Daily Slot 1)",
+      "approval": "**APPROVED by human (`2026-11-28 22:23 IST`)** (rendered & QA-checked `2026-11-28 22:15 IST`)",
+      "credit": "`@banksatkin (Twitch)`",
+      "hook": "`\"13 YEARS FOR THIS GTA 6 COP CAR\"` | **Punchlines:** `\"PS1 GRAPHICS IN VICE CITY\"`, `\"INSURANCE: DENIED\"` (0.7s freeze)"
+    },
+    {
+      "post_id": "GTA-002",
+      "title": "GTA-002 \u2014 DarkViperAU \"Speedrun\" Highway Flip",
+      "slot": "`2026-11-29 18:00 IST` (proposed \u2014 Daily Slot 2)",
+      "approval": "**APPROVED by human (`2026-11-28 22:23 IST`)** (rendered & QA-checked `2026-11-28 22:16 IST`)",
+      "credit": "`@darkviperau (Twitch)`",
+      "hook": "`\"GTA 6 SPEEDRUN STRATS HIT DIFFERENT\"` | **Punchlines:** `\"HE CALLED IT A SPEEDRUN\"`, `\"LUCIA DID NOT EVEN BLINK\"` (0.5x slow-mo on flip)"
+    },
+    {
+      "post_id": "GTA-003",
+      "title": "GTA-003 \u2014 Quin69 \"Clean Getaway\" Into Vice City River",
+      "slot": "`2026-11-30 05:00 IST` (proposed \u2014 Day 2 Slot 1)",
+      "approval": "**APPROVED by human (`2026-11-28 22:23 IST`)** (rendered & QA-checked `2026-11-28 22:15 IST`)",
+      "credit": "`@quin69 (Twitch)`",
+      "hook": "`\"GTA 6 ESCAPE PLAN: ZERO SURVIVORS\"` | **Punchlines:** `\"FAMOUS LAST WORDS\"`, `\"CLEAN GETAWAY\"` (0.6s freeze), `\"TASK FAILED SUCCESSFULLY\"`"
+    }
+  ],
+  "scheduled_ledger_count": 0,
+  "pause_state": {
+    "global_paused": false,
+    "platforms": {},
+    "last_profile_edit_utc": null
+  },
+  "stuck_state": {
+    "checked_at_utc": "2026-11-28T17:26:15.690528+00:00",
+    "platforms": {
+      "instagram": {
+        "total_evaluated": 0,
+        "stuck_count": 0,
+        "consecutive_stuck_tail": 0,
+        "latest_is_stuck": false,
+        "stuck_posts": []
+      },
+      "youtube": {
+        "total_evaluated": 0,
+        "stuck_count": 0,
+        "consecutive_stuck_tail": 0,
+        "latest_is_stuck": false,
+        "stuck_posts": []
+      }
+    },
+    "actions": [],
+    "both_stuck_at_once": false
+  },
+  "monetization": {
+    "phase": "Phase 1: Audience Only (Days 1-14)",
+    "days_active": 0,
+    "audience_only_target_days": 14,
+    "milestones": [
+      {
+        "name": "14-Day Audience-Only Window",
+        "current": 0,
+        "target": 14,
+        "unit": "days"
+      },
+      {
+        "name": "Instagram Gifts",
+        "current": 0,
+        "target": 500,
+        "unit": "IG followers"
+      },
+      {
+        "name": "YouTube Partner (Fan Funding)",
+        "current": 0,
+        "target": 500,
+        "unit": "YT subs"
+      },
+      {
+        "name": "First Media Kit / Sponsors",
+        "current": 0,
+        "target": 10000,
+        "unit": "followers"
+      }
+    ]
+  }
+}
+</script>
+<!-- DASHBOARD_DATA_END -->
+
+  <script>
+    (function () {
+      const raw = document.getElementById("dashboard-data").textContent.trim();
+      const data = raw ? JSON.parse(raw) : {};
+      if (!data.platforms) return;
+
+      document.getElementById("page-meta").textContent =
+        `${data.page.niche} | ${data.page.platforms.join(" + ")} | ${data.page.timezone} | Scheduler: ${data.page.scheduler} | Updated: ${data.generated_at_ist}`;
+
+      const pause = data.pause_state || {};
+      const stuck = data.stuck_state || {};
+      const isPaused = pause.global_paused || Object.keys(pause.platforms || {}).length > 0;
+      document.getElementById("health-badge").innerHTML = isPaused
+        ? `<span class="pill bad">PAUSED — run unpause.py</span>`
+        : `<span class="pill ok">SYSTEM READY</span>`;
+
+      const ig = data.platforms.instagram;
+      const yt = data.platforms.youtube;
+      const kpis = [
+        { label: "Instagram Reels Views", val: ig.total_views.toLocaleString(), sub: `${ig.posts} posts | ${ig.followers.toLocaleString()} followers` },
+        { label: "YouTube Shorts Views", val: yt.total_views.toLocaleString(), sub: `${yt.posts} posts | ${yt.followers.toLocaleString()} subs` },
+        { label: "Share / Send Rate (Target >=1%)", val: `${ig.share_rate}% IG / ${yt.share_rate}% YT`, sub: `Likes: ${ig.like_rate}% IG / ${yt.like_rate}% YT` },
+        { label: "Queue / Ledger", val: `${(data.queue || []).length} queued`, sub: `${data.scheduled_ledger_count || 0} submitted to Blotato` },
+      ];
+      document.getElementById("kpi-cards").innerHTML = kpis.map(k => `
+        <div class="card">
+          <div class="kpi-label">${k.label}</div>
+          <div class="kpi-val">${k.val}</div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>
+      `).join("");
+
+      // Views chart
+      const vot = data.views_over_time || [];
+      const chartEl = document.getElementById("views-chart");
+      if (!vot.length) {
+        chartEl.innerHTML = `<div class="empty">No live posts recorded in scoreboard.csv yet.</div>`;
+      } else {
+        const maxV = Math.max(1, ...vot.map(d => Math.max(d.instagram, d.youtube)));
+        chartEl.innerHTML = vot.map(d => {
+          const igW = Math.round((d.instagram / maxV) * 100);
+          const ytW = Math.round((d.youtube / maxV) * 100);
+          return `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+                <span>${d.date}</span>
+                <span>IG ${d.instagram.toLocaleString()} | YT ${d.youtube.toLocaleString()}</span>
+              </div>
+              <div class="bar-wrap"><div class="bar-fill" style="width:${igW}%;background:var(--ig);"></div></div>
+              <div class="bar-wrap"><div class="bar-fill" style="width:${ytW}%;background:var(--yt);"></div></div>
+            </div>`;
+        }).join("");
+      }
+
+      // Insights
+      const ins = data.insights || { working: [], not_working: [] };
+      document.getElementById("insights-box").innerHTML = `
+        <div style="margin-bottom:10px;"><strong style="color:var(--ok);">Working:</strong>
+          <ul>${(ins.working || []).map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+        <div><strong style="color:var(--warn);">Needs Attention:</strong>
+          <ul>${(ins.not_working || []).map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>`;
+
+      // Top clips
+      const top = data.top_clips || [];
+      document.getElementById("top-clips").innerHTML = top.length
+        ? `<table><thead><tr><th>ID</th><th>Platform</th><th>Hook</th><th>Views</th><th>Share%</th></tr></thead><tbody>` +
+          top.map(c => `<tr><td>${c.post_id}</td><td>${c.platform}</td><td>${c.hook}</td><td>${c.views.toLocaleString()}</td><td>${c.share_rate}%</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty">Top clips will appear once 12h/24h analytics land in scoreboard.csv.</div>`;
+
+      // Stuck + Monetization
+      const mon = data.monetization || { phase: "Phase 1", milestones: [] };
+      const stuckSummary = [];
+      for (const p of ["instagram", "youtube"]) {
+        const info = (stuck.platforms || {})[p];
+        if (info && info.stuck_count > 0) {
+          stuckSummary.push(`<span class="pill bad">${p}: ${info.stuck_count} stuck</span>`);
+        } else {
+          stuckSummary.push(`<span class="pill ok">${p}: 0 stuck</span>`);
+        }
+      }
+      document.getElementById("health-monetization").innerHTML = `
+        <div style="margin-bottom:12px;">${stuckSummary.join(" ")}</div>
+        <div style="margin-bottom:8px;"><strong>${mon.phase}</strong></div>
+        ${(mon.milestones || []).map(m => {
+          const pct = Math.min(100, Math.round((m.current / Math.max(1, m.target)) * 100));
+          return `<div style="margin-bottom:8px;font-size:0.84rem;">
+            <div style="display:flex;justify-content:space-between;"><span>${m.name}</span><span>${m.current} / ${m.target} ${m.unit}</span></div>
+            <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;"></div></div>
+          </div>`;
+        }).join("")}`;
+
+      // Queue
+      const q = data.queue || [];
+      document.getElementById("queue-table").innerHTML = q.length
+        ? `<table><thead><tr><th>Post ID</th><th>Target Slot (IST)</th><th>Credit</th><th>Hook</th><th>Status</th></tr></thead><tbody>` +
+          q.map(x => `<tr><td><strong>${x.post_id}</strong></td><td>${x.slot}</td><td>${x.credit}</td><td>${x.hook}</td><td><span class="pill warn">${x.approval}</span></td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty">No queued items in log.md.</div>`;
+
+      // Experiments
+      const exps = data.experiments || [];
+      document.getElementById("experiments-table").innerHTML = exps.length
+        ? `<table><thead><tr><th>ID</th><th>Status</th><th>Variable</th><th>Metric</th><th>Sample</th><th>Kill / Win Rule</th></tr></thead><tbody>` +
+          exps.map(e => `<tr><td><strong>${e.id}</strong></td><td><span class="pill">${e.status}</span></td><td>${e.variable}</td><td>${e.metric}</td><td>${e.sample_size}</td><td>${e.rule}</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty">No experiments parsed from learning.md.</div>`;
+
+      // All clips
+      const clips = data.clips || [];
+      document.getElementById("clips-table").innerHTML = clips.length
+        ? `<table><thead><tr><th>ID</th><th>Date/Time</th><th>Platform</th><th>Streamer</th><th>Hook</th><th>Len</th><th>Views</th><th>Likes</th><th>Shares</th><th>Comments</th></tr></thead><tbody>` +
+          clips.map(c => `<tr><td>${c.post_id}</td><td>${c.date} ${c.time}</td><td>${c.platform}</td><td>${c.credit}</td><td>${c.hook}</td><td>${c.length_sec}s</td><td>${c.views.toLocaleString()}</td><td>${c.likes}</td><td>${c.shares}</td><td>${c.comments}</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty">Scoreboard is empty. Add rows after posts go live.</div>`;
+    })();
+  </script>
+</body>
+</html>

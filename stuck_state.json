@@ -1,0 +1,21 @@
+{
+  "checked_at_utc": "2026-11-28T17:26:15.690528+00:00",
+  "platforms": {
+    "instagram": {
+      "total_evaluated": 0,
+      "stuck_count": 0,
+      "consecutive_stuck_tail": 0,
+      "latest_is_stuck": false,
+      "stuck_posts": []
+    },
+    "youtube": {
+      "total_evaluated": 0,
+      "stuck_count": 0,
+      "consecutive_stuck_tail": 0,
+      "latest_is_stuck": false,
+      "stuck_posts": []
+    }
+  },
+  "actions": [],
+  "both_stuck_at_once": false
+}

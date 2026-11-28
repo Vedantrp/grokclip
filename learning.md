@@ -1,0 +1,30 @@
+# Learning & Experiments Log
+
+> Updated every 2-hour CEO run during step 3 (**LEARN**) and step 9 (**STRATEGIZE**).
+> Primary sources first. Anything unconfirmed is labeled `[UNVERIFIED]`. One variable per test, with metric, sample size, and kill condition set before start.
+
+---
+
+## 2026-11-28 — Initial Baselines (Steps 1 & 2)
+
+1. **YouTube Shorts GTA 6 Lane Pull (`lane_research.md`, Winners' Sample, n = 19 / clean n = 10):**
+   - 9 of 19 Shorts surfaced by `#gta6` / `#gtavi` were GTA V edits or unrelated spam (`47%` noise rate). **Rule:** Never trust category tags or hashtags; require a timestamped visual GTA 6 proof frame on every clip.
+   - `< 15s` Shorts had the lowest median like rate (`0.33%`), while `15–25s` (`0.56%`) and `26–45s` (`1.29%`) performed stronger. Emoji hooks (`1.01%` median like rate) outperformed plain statements (`0.36%`) and question titles (`0.36%`).
+   - *Bias note:* Public YouTube search pulls reflect a winners' sample (median `2.13M` views) and do not expose share counts; use ratios and frame hooks as hypotheses, not day-1 view targets.
+2. **Instagram Reels & YouTube Shorts Primary Algorithm Mechanics (`algorithm_research.md`):**
+   - **IG Reels:** Top unconnected-reach lever is **Sends per Reach** + **Watch Time** (Adam Mosseri / Creators). Aggregator accounts face a rolling 30-day recommendation penalty unless material edits (contextual on-screen text, recut structure, no foreign watermarks) are present.
+   - **YT Shorts:** Top levers are **Viewed % vs. Swiped Away %** on the initial seed audience, **Average Percentage Viewed (APV)** / loop completion, and avoiding Reused Content flags (YouTube Help Center / Todd Sherman / Rene Ritchie).
+   - **Humor & Sharing:** Benign Violation Theory (McGraw & Warren) explains why tight facecam + audible real laughter makes chaotic fails safe and funny; Berger & Milkman (2012) & NYT *Psychology of Sharing* show high-arousal amusement/surprise drives DM sends.
+
+---
+
+## Active & Queued Experiments
+
+| Exp ID | Status | Variable | Metric | Sample Size | Kill / Win Condition |
+|---|---|---|---|---|---|
+| **EXP-R1** | Queued | Keyword in frame-1 hook (`GTA 6` / `LUCIA` / `JASON`) vs. generic hook | YT `Viewed %` & 24h Views; IG Non-follower Reach | 6 per arm | Kill if trailing by `>= 20%` after 6 pairs. |
+| **EXP-R2** | Queued | `12–16s` tight cut vs. `17–22s` cut | YT `APV %`; IG `Avg Watch Time / Length` | 6 per arm | Kill loser if `APV %` trails by `>= 10` pts. |
+| **EXP-R3** | Queued | Provocative claim vs. relatable meme hook | IG `Sends / Reach`; YT `Like Rate` | 6 per arm | Keep higher `Sends / Reach` (target `>= 1.0%`). |
+| **EXP-R4** | Queued | Instant Karma vs. NPC Absurdity pillar | `Sends / Reach` + `Comment Rate` at 24h | 5 per pillar | Queue 24h follow-ups on `>= 3x` median winners. |
+| **EXP-R5** | Queued | Concise `< 55` char YT keyword title + IG first-comment debate prompt vs. caption-only | YT `24h Views`; IG `Comment Rate` | 6 per arm | Keep whichever lifts `Comment Rate` without hurting shares/Viewed %. |
+| **EXP-R6** | Queued | IST overnight global slots (`01:30–06:30 IST`) vs. daytime slots | `24h Median Views` per slot | 4 per slot (2 wks) | Kill any slot `>= 30%` under daytime median after 2 weeks. |

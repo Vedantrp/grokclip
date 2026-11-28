@@ -1,0 +1,18 @@
+# Secrets and local credentials (NEVER commit)
+.env
+*.env
+.clipper_env
+client_secret*.json
+oauth_token*.json
+
+# Python / OS noise
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+
+# Raw / temporary media & local guide PDF
+*_raw.mp4
+*.part
+*.ytdl
+*.pdf

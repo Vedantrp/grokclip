@@ -1,0 +1,32 @@
+[
+  {
+    "post_id": "GTA-001",
+    "approved": true,
+    "video": "clips/GTA-001.mp4",
+    "platforms": ["instagram", "youtube"],
+    "scheduled_time_ist": "2026-11-29T05:00:00+05:30",
+    "yt_title": "13 years for this GTA 6 cop car 💀",
+    "caption": "waited 13 years for this gta 6 cop car 💀\nCredit: @banksatkin (Twitch)\n#gta6 #banksatkin #vicecity #gaming #funnymoments",
+    "ig_first_comment": "Would you pull over or keep driving if that pulled up behind you?"
+  },
+  {
+    "post_id": "GTA-002",
+    "approved": true,
+    "video": "clips/GTA-002.mp4",
+    "platforms": ["instagram", "youtube"],
+    "scheduled_time_ist": "2026-11-29T18:00:00+05:30",
+    "yt_title": "GTA 6 speedrun strats with Lucia 😂",
+    "caption": "he really called this a gta 6 speedrun 😂\nCredit: @darkviperau (Twitch)\n#gta6 #darkviperau #lucia #gaming #funnymoments",
+    "ig_first_comment": "Who in your squad drives exactly like this?"
+  },
+  {
+    "post_id": "GTA-003",
+    "approved": true,
+    "video": "clips/GTA-003.mp4",
+    "platforms": ["instagram", "youtube"],
+    "scheduled_time_ist": "2026-11-30T05:00:00+05:30",
+    "yt_title": "GTA 6 getaway plan went straight into the river 😭",
+    "caption": "cleanest gta 6 getaway plan ever 😭\nCredit: @quin69 (Twitch)\n#gta6 #quin69 #vicecity #gaming #funnymoments",
+    "ig_first_comment": "Did that count as losing the cops or just losing the bike?"
+  }
+]
