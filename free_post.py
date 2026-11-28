@@ -421,9 +421,20 @@ def next_daily_slots(days: int = 2) -> list[str]:
     return slots
 
 
+def ig_whoami() -> None:
+    """Print IG User ID and username for the current IG_ACCESS_TOKEN (never prints the token)."""
+    token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if not token:
+        raise EnvironmentError("Set IG_ACCESS_TOKEN environment variable first.")
+    url = f"https://graph.instagram.com/v22.0/me?fields=user_id,username&access_token={urllib.parse.quote(token)}"
+    with urllib.request.urlopen(url, timeout=20) as resp:
+        print(resp.read().decode("utf-8"))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="100% Free publisher for IG Reels + YT Shorts.")
     parser.add_argument("--next-slots", action="store_true", help="Print next upcoming 05:00 & 18:00 IST slots and exit.")
+    parser.add_argument("--ig-whoami", action="store_true", help="Print IG User ID and username from IG_ACCESS_TOKEN.")
     parser.add_argument("--mode", choices=["api", "browser"], default="browser", help="Publishing backend (default: browser).")
     parser.add_argument("--post-id", help="Unique post ID (e.g. GTA-001).")
     parser.add_argument("--video", help="Path to rendered MP4 file.")
@@ -446,6 +457,10 @@ def main() -> None:
 
     if args.next_slots:
         print(json.dumps({"daily_slots_ist": DAILY_SLOTS_IST, "upcoming": next_daily_slots()}, indent=2))
+        return
+
+    if args.ig_whoami:
+        ig_whoami()
         return
 
     if not args.post_id or not args.video or not args.caption:
