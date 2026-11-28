@@ -45,7 +45,9 @@ jobs:
         run: |
           git config user.name "clipper-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add scoreboard.csv log.md learning.md publish_ledger.json pause_state.json stuck_state.json dashboard.html approved_queue.json
+          for f in scoreboard.csv log.md learning.md publish_ledger.json pause_state.json stuck_state.json dashboard.html approved_queue.json; do
+            [ -e "$f" ] && git add "$f"
+          done
           if ! git diff --cached --quiet; then
             git commit -m "chore: cloud pipeline update [skip ci]"
             git push
