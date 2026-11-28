@@ -44,7 +44,7 @@ from typing import Any
 # Hard-coded allowed clip accounts ONLY. Set your exact IDs before --mode api live runs.
 ALLOWED_ACCOUNTS: dict[str, str] = {
     "instagram": "REPLACE_WITH_IG_USER_ID",
-    "youtube": "REPLACE_WITH_YT_CHANNEL_ID",
+    "youtube": "UCSeWJyuUrzUh7li4O7Y-ozw",
 }
 
 BASE_DIR = Path(__file__).resolve().parent
