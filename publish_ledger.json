@@ -1,0 +1,55 @@
+{
+  "submissions": [
+    {
+      "post_id": "GTA-001",
+      "platform": "youtube",
+      "mode": "api",
+      "account_id": "UCSeWJyuUrzUh7li4O7Y-ozw",
+      "video_hash": "667482d88c7b77469fe62a183ae455016e66d1cda93e18cead577e2c6f24fb18",
+      "video_file": "GTA-001.mp4",
+      "caption_norm": "waited 13 years for this gta 6 cop car \ud83d\udc80 credit: @banksatkin (twitch) #gta6 #banksatkin #vicecity #gaming #funnymoments",
+      "yt_title": "13 years for this GTA 6 cop car \ud83d\udc80",
+      "scheduled_time": "2026-11-29T05:00:00+05:30",
+      "target_time_utc": "2026-11-28T23:30:00+00:00",
+      "submitted_at_utc": "2026-11-28T18:36:15.192099+00:00",
+      "result": {
+        "video_id": "qpiCKc_T13c",
+        "url": "https://www.youtube.com/shorts/qpiCKc_T13c"
+      }
+    },
+    {
+      "post_id": "GTA-002",
+      "platform": "youtube",
+      "mode": "api",
+      "account_id": "UCSeWJyuUrzUh7li4O7Y-ozw",
+      "video_hash": "f9b96b10fe355295cce9a5f6406f04e15e9db11d514d3fe421d2c077c6d4ae94",
+      "video_file": "GTA-002.mp4",
+      "caption_norm": "he really called this a gta 6 speedrun \ud83d\ude02 credit: @darkviperau (twitch) #gta6 #darkviperau #lucia #gaming #funnymoments",
+      "yt_title": "GTA 6 speedrun strats with Lucia \ud83d\ude02",
+      "scheduled_time": "2026-11-29T18:00:00+05:30",
+      "target_time_utc": "2026-11-29T12:30:00+00:00",
+      "submitted_at_utc": "2026-11-28T18:36:17.007431+00:00",
+      "result": {
+        "video_id": "UlmJVZRS9qE",
+        "url": "https://www.youtube.com/shorts/UlmJVZRS9qE"
+      }
+    },
+    {
+      "post_id": "GTA-003",
+      "platform": "youtube",
+      "mode": "api",
+      "account_id": "UCSeWJyuUrzUh7li4O7Y-ozw",
+      "video_hash": "32a7dda2aa031f3867b58de978b990552cf96d493a9f8cc86688a22fa608ac98",
+      "video_file": "GTA-003.mp4",
+      "caption_norm": "cleanest gta 6 getaway plan ever \ud83d\ude2d credit: @quin69 (twitch) #gta6 #quin69 #vicecity #gaming #funnymoments",
+      "yt_title": "GTA 6 getaway plan went straight into the river \ud83d\ude2d",
+      "scheduled_time": "2026-11-30T05:00:00+05:30",
+      "target_time_utc": "2026-11-29T23:30:00+00:00",
+      "submitted_at_utc": "2026-11-28T18:36:19.165278+00:00",
+      "result": {
+        "video_id": "DG7GpBL9CjQ",
+        "url": "https://www.youtube.com/shorts/DG7GpBL9CjQ"
+      }
+    }
+  ]
+}
