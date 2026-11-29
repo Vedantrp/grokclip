@@ -11,6 +11,8 @@ on:
         description: 'Force publish a specific clip (e.g. GTA-001:instagram or GTA-001)'
         required: false
         default: ''
+  repository_dispatch:
+    types: [trigger-clipper]
 
 permissions:
   contents: write
