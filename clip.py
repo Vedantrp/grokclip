@@ -447,8 +447,8 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     layout = spec.get("layout", "stack")
-    if layout != "stack":
-        raise ValueError(f"Unsupported layout {layout!r}; expected 'stack'.")
+    if layout not in ("stack", "full"):
+        raise ValueError(f"Unsupported layout {layout!r}; expected 'stack' or 'full'.")
 
     credit = validate_no_emoji("credit", spec.get("credit", ""), strip_emoji)
     if not credit:
@@ -470,10 +470,12 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
     for pl in punchlines:
         pl["text"] = validate_no_emoji("punchlines.text", pl["text"], strip_emoji)
 
-    facecam = spec["facecam"]  # [x, y, w, h]
-    game = spec["game"]        # [x, y, w, h]
-    if len(facecam) != 4 or len(game) != 4:
-        raise ValueError("'facecam' and 'game' must be [x, y, w, h].")
+    facecam = spec.get("facecam")  # [x, y, w, h] for stack layout
+    game = spec["game"]            # [x, y, w, h]
+    if layout == "stack" and (not facecam or len(facecam) != 4):
+        raise ValueError("'facecam' must be [x, y, w, h] for 'stack' layout.")
+    if len(game) != 4:
+        raise ValueError("'game' must be [x, y, w, h].")
 
     probe = probe_video(src)
     has_audio = probe["has_audio"]
@@ -483,23 +485,39 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
         tmp_dir = Path(tmp)
         fc: list[str] = []
 
-        # 1. Build stacked base video [v_stack]
-        fx, fy, fw, fh = [int(v) for v in facecam]
+        # 1. Build base 1080x1920 video [v_stack]
         gx, gy, gw, gh = [int(v) for v in game]
-        fc.append(
-            f"[0:v]fps={FPS},crop={fw}:{fh}:{fx}:{fy},"
-            f"scale={OUT_W}:{FACECAM_H}:force_original_aspect_ratio=increase,"
-            f"crop={OUT_W}:{FACECAM_H},setsar=1[v_cam]"
-        )
-        fc.append(
-            f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},"
-            f"scale={OUT_W}:{GAME_H}:force_original_aspect_ratio=increase,"
-            f"crop={OUT_W}:{GAME_H},setsar=1[v_game]"
-        )
-        fc.append(
-            "[v_cam][v_game]vstack=inputs=2,"
-            f"drawbox=x=0:y={FACECAM_H - 2}:w={OUT_W}:h=4:color=black@0.85:t=fill[v_stack]"
-        )
+        if layout == "stack":
+            fx, fy, fw, fh = [int(v) for v in facecam]
+            fc.append(
+                f"[0:v]fps={FPS},crop={fw}:{fh}:{fx}:{fy},"
+                f"scale={OUT_W}:{FACECAM_H}:force_original_aspect_ratio=increase,"
+                f"crop={OUT_W}:{FACECAM_H},setsar=1[v_cam]"
+            )
+            fc.append(
+                f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},"
+                f"scale={OUT_W}:{GAME_H}:force_original_aspect_ratio=increase,"
+                f"crop={OUT_W}:{GAME_H},setsar=1[v_game]"
+            )
+            fc.append(
+                "[v_cam][v_game]vstack=inputs=2,"
+                f"drawbox=x=0:y={FACECAM_H - 2}:w={OUT_W}:h=4:color=black@0.85:t=fill[v_stack]"
+            )
+        else:
+            # Pure gameplay layout ('full'): blurred 1080x1920 backdrop + crisp full-width gameplay centered
+            fc.append(
+                f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},split=2[fg_raw][bg_raw]"
+            )
+            fc.append(
+                f"[bg_raw]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=increase,"
+                f"crop={OUT_W}:{OUT_H},boxblur=24:4,eq=brightness=-0.12,setsar=1[v_bg]"
+            )
+            fc.append(
+                f"[fg_raw]scale={OUT_W}:1080:force_original_aspect_ratio=decrease,setsar=1[v_fg]"
+            )
+            fc.append(
+                "[v_bg][v_fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1[v_stack]"
+            )
 
         # Normalize base audio [a_base]
         if has_audio:
@@ -639,10 +657,11 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
             a_cur = "a_mixed"
 
         # 4. Overlay hook text (teaser_text), punchlines, freeze texts, and credit (NEVER over facecam)
+        banner_y = 430 if layout == "full" else FACECAM_H + 34
         overlays: list[tuple[float, float, str, int, int, int]] = []
         # tuple: (t0, t1, text, y_pos, fontsize, wrap_width)
         if teaser and teaser_text:
-            overlays.append((0.0, max(0.0, (t_flash or 0.0) - 0.07), teaser_text, FACECAM_H + 34, 54, 24))
+            overlays.append((0.0, max(0.0, (t_flash or 0.0) - 0.07), teaser_text, banner_y, 54, 24))
 
         for pl in punchlines:
             p_text = pl["text"]
@@ -652,11 +671,11 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
                 if t_flash is not None:
                     o0 = max(o0, t_flash + 0.13)
                 if o1 > o0:
-                    overlays.append((o0, o1, p_text, FACECAM_H + 34, 54, 24))
+                    overlays.append((o0, o1, p_text, banner_y, 54, 24))
 
         for p in pieces:
             if p.is_freeze and p.freeze_text:
-                overlays.append((p.out_start, p.out_end, p.freeze_text, FACECAM_H + 34, 56, 22))
+                overlays.append((p.out_start, p.out_end, p.freeze_text, banner_y, 56, 22))
 
         # Persistent credit in safe gameplay lower area above Shorts/Reels UI
         overlays.append((0.0, total_dur, f"Credit: {credit}", OUT_H - 270, 30, 42))

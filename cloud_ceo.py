@@ -724,40 +724,59 @@ def fetch_twitch_24h_gta6_clips(limit: int = 30) -> list[dict[str, Any]]:
     return []
 
 
-def fetch_youtube_today_gta6_clips(limit: int = 20) -> list[dict[str, Any]]:
-    """Fallback cloud scout: query Today + <4min YouTube search for fresh GTA 6 clips (14-65s)."""
-    search_url = "https://www.youtube.com/results?search_query=gta+6+clip&sp=EgYIAhABGAE%3D"
-    out = subprocess.check_output(
-        ["yt-dlp", "--flat-playlist", "--dump-json", "--playlist-end", str(limit), "--no-warnings", search_url],
-        text=True,
-        timeout=45,
-    )
+def fetch_youtube_today_gta6_clips(limit: int = 24) -> list[dict[str, Any]]:
+    """Query YouTube (<4min) for fresh GTA 6 bugs, glitches, funny moments & mind-blowing clips."""
+    queries = [
+        "gta 6 glitch bug funny",
+        "gta 6 funny moments physics",
+        "gta 6 crazy insane moment clip",
+        "gta 6 clip",
+    ]
     today_iso = dt.datetime.now(dt.timezone.utc).isoformat()
     results: list[dict[str, Any]] = []
-    for line in out.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            item = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        vid = item.get("id") or ""
-        url = item.get("webpage_url") or item.get("url") or (f"https://www.youtube.com/watch?v={vid}" if vid else "")
-        dur = float(item.get("duration") or 0)
-        if not url or "/shorts/" in url or dur < 14 or dur > 65:
-            continue
-        uploader = re.sub(r"[^a-zA-Z0-9_]", "", item.get("channel") or item.get("uploader") or "streamer").lower() or "streamer"
-        results.append(
-            {
-                "url": url,
-                "title": item.get("title") or "GTA 6 Streamer Clip",
-                "created_at": today_iso,
-                "duration": dur,
-                "views": int(item.get("view_count") or 0),
-                "broadcaster": uploader,
-            }
-        )
+    seen_ids: set[str] = set()
+
+    for sp_code in ("EgYIAhABGAE%3D", "EgYIAxABGAE%3D"):  # Today <4m, then This Week <4m if needed
+        if len(results) >= 6:
+            break
+        for q in queries:
+            search_url = f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}&sp={sp_code}"
+            try:
+                out = subprocess.check_output(
+                    ["yt-dlp", "--flat-playlist", "--dump-json", "--playlist-end", "8", "--no-warnings", search_url],
+                    text=True,
+                    timeout=35,
+                )
+            except Exception:
+                continue
+            for line in out.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                vid = item.get("id") or ""
+                url = item.get("webpage_url") or item.get("url") or (f"https://www.youtube.com/watch?v={vid}" if vid else "")
+                dur = float(item.get("duration") or 0)
+                if not url or not vid or vid in seen_ids or "/shorts/" in url or dur < 14 or dur > 65:
+                    continue
+                seen_ids.add(vid)
+                uploader = re.sub(r"[^a-zA-Z0-9_]", "", item.get("channel") or item.get("uploader") or "creator").lower() or "creator"
+                results.append(
+                    {
+                        "url": url,
+                        "title": item.get("title") or "GTA 6 Clip",
+                        "created_at": today_iso,
+                        "duration": dur,
+                        "views": int(item.get("view_count") or 0),
+                        "broadcaster": uploader,
+                        "source": "YouTube",
+                    }
+                )
+                if len(results) >= limit:
+                    return results
     return results
 
 
@@ -807,12 +826,13 @@ def append_approved_log(
     proof_rel: str,
 ) -> None:
     txt = LOG_PATH.read_text(encoding="utf-8") if LOG_PATH.exists() else ""
+    src_plat = "YouTube" if "youtu" in cand.get("url", "") else "Twitch"
     block = (
         f"\n### {post_id} — @{cand['broadcaster']} (Cloud Auto-Cut)\n"
         f"- **Date / Time (IST):** `{slot_ist}` (queued)\n"
-        f"- **Approval:** **CLOUD AUTO-APPROVED** (Gemini Vision QA passed)\n"
+        f"- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)\n"
         f"- **Source URL & Created At:** `{cand['url']}` (`{cand['created_at']}`)\n"
-        f"- **Credit:** `@{cand['broadcaster']} (Twitch)`\n"
+        f"- **Credit:** `@{cand['broadcaster']} ({src_plat})`\n"
         f"- **Proof Frame:** [{Path(proof_rel).name}]({proof_rel}) ({plan.get('proof_cue', '')})\n"
         f"- **Pillar / Experiment:** {plan.get('pillar', 'gta6_funny')}\n"
         f"- **Send Test:** {plan.get('send_test', '')}\n"
@@ -856,27 +876,40 @@ def scout_verify_cut_one() -> str | None:
         RUN_NOTES.append(msg)
         return None
 
-    candidates: list[dict[str, Any]] = []
+    tw_cands: list[dict[str, Any]] = []
+    yt_cands: list[dict[str, Any]] = []
     try:
-        candidates = fetch_twitch_24h_gta6_clips(limit=30)
+        tw_cands = fetch_twitch_24h_gta6_clips(limit=25)
     except Exception as exc:
         msg = f"Twitch scout failed: {exc}"
         print(msg)
         RUN_NOTES.append(msg)
+    try:
+        yt_cands = fetch_youtube_today_gta6_clips(limit=20)
+    except Exception as exc:
+        msg = f"YouTube scout failed: {exc}"
+        print(msg)
+        RUN_NOTES.append(msg)
 
     seen = already_seen_sources()
+    bug_re = re.compile(r"\b(bug|glitch|physics|funny|insane|crazy|mind.?blow|fail|broken|wtf|launch|fling|ragdoll|karma|chase|stunt)\b", re.I)
+    tw_cands.sort(key=lambda c: (bool(bug_re.search(c.get("title", ""))), int(c.get("views") or 0)), reverse=True)
+    yt_cands.sort(key=lambda c: (bool(bug_re.search(c.get("title", ""))), int(c.get("views") or 0)), reverse=True)
+
+    # Interleave YouTube + Twitch so both platforms get scouted every cycle
+    candidates: list[dict[str, Any]] = []
+    for i in range(max(len(tw_cands), len(yt_cands))):
+        if i < len(yt_cands):
+            candidates.append(yt_cands[i])
+        if i < len(tw_cands):
+            candidates.append(tw_cands[i])
+
     eligible_count = sum(
         1 for c in candidates if c["url"] not in seen and 14 <= float(c.get("duration") or 0) <= 65
     )
     if eligible_count == 0:
-        RUN_NOTES.append(f"Twitch had 0 eligible unseen 14-65s clips (raw={len(candidates)}); trying YT Today fallback")
-        try:
-            candidates = fetch_youtube_today_gta6_clips(limit=20)
-        except Exception as exc:
-            msg = f"YT Today fallback failed: {exc}"
-            print(msg)
-            RUN_NOTES.append(msg)
-            return None
+        RUN_NOTES.append(f"0 eligible unseen 14-65s clips (yt={len(yt_cands)}, tw={len(tw_cands)})")
+        return None
 
     with tempfile.TemporaryDirectory(prefix="cloud_scout_") as tmp:
         tmp_dir = Path(tmp)
@@ -942,27 +975,29 @@ def scout_verify_cut_one() -> str | None:
             ) or "(no speech detected or ASR skipped)"
 
             prompt = (
-                f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip by @{cand['broadcaster']} ('{title}') "
-                "for a GTA 6 funny-moments faceless page.\n"
+                f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip from @{cand['broadcaster']} ('{title}') "
+                "for a GTA 6 viral shorts/reels page focused on: **bugs, glitches, funny physics/movements, "
+                "mind-blowing moments, and chaotic funny reactions**.\n"
                 f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
                 f"CRITICAL COORDINATE GUIDE ({src_w}x{src_h}): The grid image shows bold yellow major lines (200px apart) "
                 "with white-on-black pixel numbers printed across the top (X) and left edge (Y), plus cyan 100px midlines.\n"
-                "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V), no clearly visible human facecam reaction "
-                "(VTuber/tiny/missing/ambiguous face), sexual/NSFW, animal harm, slurs, story spoiler, pre-edited vertical, "
-                "or not genuinely funny/send-worthy.\n"
+                "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V / FiveM), VTuber avatar, sexual/NSFW, animal harm, "
+                "slurs, story ending spoiler, pre-edited vertical, or boring/weak (not a real bug/glitch/funny movement/mind-blowing moment).\n"
+                "LAYOUT CHOICE:\n"
+                "- If there IS a clearly visible human facecam: set has_facecam=true and give facecam [x,y,w,h] (~1.8:1 wide, w ≈ 1.8*h, "
+                "centering their FULL HEAD — eyes, nose, mouth, forehead — NEVER the minimap/HUD/shoulder) + game [x,y,w,h] excluding facecam.\n"
+                "- If there is NO human facecam (pure no-cam GTA 6 bug / glitch / physics break / mind-blowing moment): "
+                "set has_facecam=false, facecam=null, and game=[0, 0, src_w, src_h] (or main 16:9 area without borders/watermarks).\n"
                 "If ACCEPTED, design a 12-16s payoff-first edit in source seconds:\n"
-                "- facecam [x,y,w,h]: read the printed X/Y numbers carefully! Must center the streamer's FULL HEAD (eyes, nose, mouth, forehead) "
-                "with wide ~1.8:1 aspect ratio (w ≈ 1.8*h) so the 1080x576 top panel never slices off their head or grabs the minimap/shoulder.\n"
-                "- game [x,y,w,h]: main gameplay region excluding facecam/minimap-overlap/chat/captions\n"
-                "- teaser {start,end} (2-3.5s from payoff/end), teaser_text (ALL CAPS, no emoji, includes GTA 6/Lucia/Jason)\n"
+                "- teaser {start,end} (2-3.5s from payoff/end), teaser_text (ALL CAPS, no emoji, includes GTA 6/GLITCH/LUCIA/JASON)\n"
                 "- keep [[start,end], ...] (aim 8+ s before payoff returns)\n"
                 "- 1 freeze {at,duration,text} OR slowmo {start,end,speed} + optional punchlines (no emoji in burned text)\n"
                 "- srt_cues: proofread Whisper transcript words ONLY (never invent speech!)\n"
                 "- caption_hook (1-6 word friend joke + 1 emoji, NO Credit/hashtags), yt_title (<70 chars), "
                 "ig_first_comment (debate question), send_test, proof_timestamp_sec, proof_cue.\n"
                 "Return JSON strictly:\n"
-                "{\"accept\": bool, \"reject_reason\": \"...\", \"proof_timestamp_sec\": float, \"proof_cue\": \"...\", "
-                "\"send_test\": \"...\", \"pillar\": \"...\", \"facecam\": [x,y,w,h], \"game\": [x,y,w,h], "
+                "{\"accept\": bool, \"reject_reason\": \"...\", \"has_facecam\": bool, \"proof_timestamp_sec\": float, \"proof_cue\": \"...\", "
+                "\"send_test\": \"...\", \"pillar\": \"...\", \"facecam\": [x,y,w,h] or null, \"game\": [x,y,w,h], "
                 "\"teaser\": {\"start\": float, \"end\": float}, \"teaser_text\": \"...\", "
                 "\"keep\": [[float, float]], \"freeze\": [{\"at\": float, \"duration\": float, \"text\": \"...\"}], "
                 "\"punchlines\": [{\"start\": float, \"end\": float, \"text\": \"...\"}], "
@@ -1032,16 +1067,17 @@ def scout_verify_cut_one() -> str | None:
             if not raw_keep:
                 raw_keep = [[max(0.0, round(v_dur - 13.0, 2)), round(v_dur, 2)]]
 
+            use_stack = bool(plan.get("has_facecam", True) and isinstance(plan.get("facecam"), (list, tuple)) and len(plan["facecam"]) == 4)
             spec_path = CLIPS_DIR / f"{post_id}.json"
             spec = {
                 "src": str(raw_mp4),
                 "out": f"{post_id}.mp4",
                 "credit": f"@{cand['broadcaster']} ({src_plat})",
-                "layout": "stack",
-                "facecam": _clamp_box(plan["facecam"], src_w, src_h),
-                "game": _clamp_box(plan["game"], src_w, src_h),
+                "layout": "stack" if use_stack else "full",
+                "facecam": _clamp_box(plan["facecam"], src_w, src_h) if use_stack else None,
+                "game": _clamp_box(plan.get("game") or [0, 0, src_w, src_h], src_w, src_h),
                 "teaser": {"start": round(t_start, 2), "end": round(t_end, 2)},
-                "teaser_text": clip_mod.EMOJI_RE.sub("", plan.get("teaser_text") or "GTA 6 STREAMER MOMENT").strip(),
+                "teaser_text": clip_mod.EMOJI_RE.sub("", plan.get("teaser_text") or "GTA 6 INSANE MOMENT").strip(),
                 "keep": raw_keep,
                 "freeze": plan.get("freeze") or [],
                 "punchlines": [
@@ -1087,18 +1123,28 @@ def scout_verify_cut_one() -> str | None:
                     )
                 qa_imgs.append(("image/jpeg", qa_panel))
             try:
-                qa_res = call_ai_json(
-                    f"This side-by-side image shows 3 QA frames (hook | payoff | end) rendered by our pipeline for @{cand['broadcaster']}. "
-                    "STEP 1 (FACECAM CHECK): Look ONLY at the TOP 30% panel of each frame. Is a clearly visible human streamer FACE "
-                    "(eyes, nose, mouth, full head NOT cut off — NOT a game minimap/UI/shoulder/gameplay wall) centered in that top panel? "
-                    "Set has_clear_face=false immediately if NOT! "
-                    f"STEP 2 (LAYOUT CHECK): OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
-                    "and bottom-center white/yellow dialogue subtitles ARE EXPECTED — do NOT fail for them! "
-                    "Fail ONLY if text overlaps the streamer's face inside the top facecam, if an uncropped ORIGINAL third-party "
-                    "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the bottom game crop looks broken. "
-                    "Return JSON: {\"has_clear_face\": bool, \"pass\": bool, \"reason\": \"...\"}.",
-                    media_files=qa_imgs,
-                )
+                if use_stack:
+                    qa_prompt = (
+                        f"This side-by-side image shows 3 QA frames (hook | payoff | end) rendered by our pipeline for @{cand['broadcaster']}. "
+                        "STEP 1 (FACECAM CHECK): Look ONLY at the TOP 30% panel of each frame. Is a clearly visible human streamer FACE "
+                        "(eyes, nose, mouth, full head NOT cut off — NOT a game minimap/UI/shoulder/gameplay wall) centered in that top panel? "
+                        "Set has_clear_face=false immediately if NOT! "
+                        f"STEP 2 (LAYOUT CHECK): OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
+                        "and bottom-center white/yellow dialogue subtitles ARE EXPECTED — do NOT fail for them! "
+                        "Fail ONLY if text overlaps the streamer's face inside the top facecam, if an uncropped ORIGINAL third-party "
+                        "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the bottom game crop looks broken. "
+                        "Return JSON: {\"has_clear_face\": bool, \"pass\": bool, \"reason\": \"...\"}."
+                    )
+                else:
+                    qa_prompt = (
+                        f"This side-by-side image shows 3 QA frames (hook | payoff | end) of a pure no-facecam gameplay clip rendered by our pipeline for @{cand['broadcaster']}. "
+                        f"OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
+                        "and bottom-center dialogue subtitles ARE EXPECTED — do NOT fail for them! "
+                        "Set has_clear_face=true (not needed for full gameplay) and pass=true unless an uncropped ORIGINAL third-party "
+                        "TikTok/Reels watermark or foreign burned-in subtitles remain or gameplay looks broken/cropped off. "
+                        "Return JSON: {\"has_clear_face\": bool, \"pass\": bool, \"reason\": \"...\"}."
+                    )
+                qa_res = call_ai_json(qa_prompt, media_files=qa_imgs)
             except Exception as exc:
                 msg = f"AI QA error on {post_id}: {exc}"
                 print(msg)
@@ -1109,7 +1155,7 @@ def scout_verify_cut_one() -> str | None:
                 srt_path.unlink(missing_ok=True)
                 proof_path.unlink(missing_ok=True)
                 continue
-            if not (qa_res.get("has_clear_face") and qa_res.get("pass")):
+            if not qa_res.get("pass") or (use_stack and not qa_res.get("has_clear_face")):
                 append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason') or 'facecam missing/cropped'}")
                 (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
                 shutil.rmtree(qa_dir, ignore_errors=True)
