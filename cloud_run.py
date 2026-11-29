@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Cloud runner for GitHub Actions (runs 24/7 even when local PC is shut down).
+"""Cloud runner for GitHub Actions (runs every 2 hours even when local PC is shut down).
 
-Responsibilities:
-1. Run stuck-post health checks (stuck_check.py --apply).
-2. Refresh analytics for live posts in scoreboard.csv using free platform APIs if configured.
-3. Publish any APPROVED clip in publish_queue/ or approved_queue.json when its 05:00/18:00 IST slot is due
-   (YouTube schedules ahead via publishAt; Instagram publishes within +/- 45 min of its IST slot).
-4. Rebuild dashboard.html via dashboard_data.py.
+Executes the full 12-step CEO loop from the guide:
+1. ANALYZE (sync newly-live ledger posts + refresh YT/IG stats + follower counts)
+2. HEALTH CHECK (stuck_check.py --apply)
+3. LEARN (one research question via GEMINI_API_KEY, if set)
+4-7. SCOUT, VERIFY, CUT, QA (auto-cut & queue next slot via GEMINI_API_KEY + clip.py, if set)
+8. SCHEDULE (free_post.py --mode api: 1 clip/platform inside 05:00 & 18:00 IST windows)
+9-10. STRATEGIZE & DASHBOARD (dashboard_data.py)
+11. CLEAN UP (remove published MP4s/QA >24h old)
+12. UPDATE ME (reports/latest_run.md & GITHUB_STEP_SUMMARY)
 """
 
 from __future__ import annotations
@@ -22,24 +25,20 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import cloud_ceo as ceo
 import free_post as fp
 
 BASE_DIR = Path(__file__).resolve().parent
 APPROVED_QUEUE_FILE = BASE_DIR / "approved_queue.json"
 SCOREBOARD_PATH = BASE_DIR / "scoreboard.csv"
 LEDGER_PATH = BASE_DIR / "publish_ledger.json"
-
-IST_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))
+STUCK_STATE_PATH = BASE_DIR / "stuck_state.json"
 
 
 def load_approved_queue() -> list[dict[str, Any]]:
     if not APPROVED_QUEUE_FILE.exists():
         return []
     return json.loads(APPROVED_QUEUE_FILE.read_text(encoding="utf-8"))
-
-
-def save_approved_queue(items: list[dict[str, Any]]) -> None:
-    APPROVED_QUEUE_FILE.write_text(json.dumps(items, indent=2), encoding="utf-8")
 
 
 def already_submitted(ledger: dict[str, Any], post_id: str, platform: str) -> bool:
@@ -50,14 +49,12 @@ def already_submitted(ledger: dict[str, Any], post_id: str, platform: str) -> bo
 
 
 def refresh_youtube_stats(rows: list[dict[str, str]]) -> bool:
-    """Update YouTube Shorts stats via yt-dlp public metadata (zero API quota cost)."""
     changed = False
     for r in rows:
         if "youtube" not in (r.get("platform") or "").lower():
             continue
-        notes = r.get("notes") or ""
         url = None
-        for tok in notes.split(";"):
+        for tok in (r.get("notes") or "").split(";"):
             tok = tok.strip()
             if "youtube.com/" in tok or "youtu.be/" in tok:
                 url = tok.split("=", 1)[-1].strip() if "=" in tok else tok
@@ -72,17 +69,14 @@ def refresh_youtube_stats(rows: list[dict[str, str]]) -> bool:
                 timeout=20,
             )
             d = json.loads(out.splitlines()[0])
-            views = d.get("view_count")
-            likes = d.get("like_count")
-            comments = d.get("comment_count")
-            if views is not None:
-                r["views_24h"] = str(views)
+            if d.get("view_count") is not None:
+                r["views_24h"] = str(d["view_count"])
                 changed = True
-            if likes is not None:
-                r["likes"] = str(likes)
+            if d.get("like_count") is not None:
+                r["likes"] = str(d["like_count"])
                 changed = True
-            if comments is not None:
-                r["replies_or_comments"] = str(comments)
+            if d.get("comment_count") is not None:
+                r["replies_or_comments"] = str(d["comment_count"])
                 changed = True
         except Exception:
             pass
@@ -90,7 +84,6 @@ def refresh_youtube_stats(rows: list[dict[str, str]]) -> bool:
 
 
 def refresh_instagram_stats(rows: list[dict[str, str]]) -> bool:
-    """Update Instagram Reels stats via free Instagram Graph API if IG_ACCESS_TOKEN is set."""
     token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
     if not token:
         return False
@@ -155,7 +148,7 @@ def run_analytics_refresh() -> None:
 
 
 def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None = None) -> list[str]:
-    """Upload at most 1 clip per platform only when its 05:00 or 18:00 IST slot is in window (no bulk uploads)."""
+    """Upload at most 1 clip per platform only when its 05:00 or 18:00 IST slot is in window."""
     items = load_approved_queue()
     if not items:
         print("No items in approved_queue.json.")
@@ -175,15 +168,13 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
         post_id = item["post_id"]
         sched_dt = fp.parse_iso_dt(item["scheduled_time_ist"])
         diff_min = (now_utc - sched_dt).total_seconds() / 60.0
-        # Only upload inside active slot window (-45 min before slot to +120 min after slot)
-        in_window = -45.0 <= diff_min <= 120.0
+        in_window = -60.0 <= diff_min <= 120.0
 
         video_path = BASE_DIR / item["video"]
         if not video_path.exists():
             print(f"Skipping {post_id}: video not found at {video_path}")
             continue
 
-        # YouTube: 1 Short per slot window (no bulk ahead-of-time uploading)
         if (
             "youtube" in item.get("platforms", [])
             and "youtube" not in published_platforms_this_run
@@ -193,22 +184,10 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
                 print(f"{post_id} (youtube): slot {item['scheduled_time_ist']} not in active window ({diff_min:.0f}m).")
             elif has_yt_creds or dry_run:
                 cmd = [
-                    sys.executable,
-                    str(BASE_DIR / "free_post.py"),
-                    "--mode",
-                    "api",
-                    "--post-id",
-                    post_id,
-                    "--video",
-                    str(video_path),
-                    "--caption",
-                    item["caption"],
-                    "--platforms",
-                    "youtube",
-                    "--scheduled-time",
-                    item["scheduled_time_ist"],
-                    "--yt-title",
-                    item["yt_title"],
+                    sys.executable, str(BASE_DIR / "free_post.py"),
+                    "--mode", "api", "--post-id", post_id, "--video", str(video_path),
+                    "--caption", item["caption"], "--platforms", "youtube",
+                    "--scheduled-time", item["scheduled_time_ist"], "--yt-title", item["yt_title"],
                 ]
                 if dry_run:
                     cmd.append("--dry-run")
@@ -218,7 +197,6 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
             else:
                 print(f"{post_id} (youtube): waiting for YT_CLIENT_ID/SECRET/REFRESH_TOKEN secrets.")
 
-        # Instagram: 1 Reel per slot window
         if (
             "instagram" in item.get("platforms", [])
             and "instagram" not in published_platforms_this_run
@@ -235,24 +213,11 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
                 print(f"{post_id} (instagram): slot {item['scheduled_time_ist']} not in active window ({diff_min:.0f}m).")
             elif has_ig_creds or dry_run:
                 cmd = [
-                    sys.executable,
-                    str(BASE_DIR / "free_post.py"),
-                    "--mode",
-                    "api",
-                    "--ig-login",
-                    "instagram",
-                    "--post-id",
-                    post_id,
-                    "--video",
-                    str(video_path),
-                    "--caption",
-                    item["caption"],
-                    "--platforms",
-                    "instagram",
-                    "--scheduled-time",
-                    item["scheduled_time_ist"],
-                    "--ig-first-comment",
-                    item.get("ig_first_comment", ""),
+                    sys.executable, str(BASE_DIR / "free_post.py"),
+                    "--mode", "api", "--ig-login", "instagram", "--post-id", post_id,
+                    "--video", str(video_path), "--caption", item["caption"],
+                    "--platforms", "instagram", "--scheduled-time", item["scheduled_time_ist"],
+                    "--ig-first-comment", item.get("ig_first_comment", ""),
                 ]
                 if video_url:
                     cmd.extend(["--video-url", video_url])
@@ -269,10 +234,32 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
 
 def main() -> None:
     dry_run = "--dry-run" in sys.argv
-    subprocess.run([sys.executable, str(BASE_DIR / "stuck_check.py"), "--apply"], check=True)
+
+    # 1. ANALYZE
+    synced_rows = ceo.sync_ledger_to_scoreboard()
     run_analytics_refresh()
-    run_scheduled_publishes(dry_run=dry_run)
+    ceo.update_followers_in_scoreboard(ceo.fetch_channel_followers())
+
+    # 2. HEALTH CHECK
+    subprocess.run([sys.executable, str(BASE_DIR / "stuck_check.py"), "--apply"], check=True)
+    stuck_report = fp.load_json(STUCK_STATE_PATH, {"actions": [], "both_stuck_at_once": False})
+
+    # 3. LEARN & 4-7. SCOUT / VERIFY / CUT / QA (requires GEMINI_API_KEY)
+    learned_q = None if dry_run else ceo.run_learn_step()
+    queued_msg = None if dry_run else ceo.scout_verify_cut_one()
+
+    # 8. SCHEDULE (05:00 & 18:00 IST slot windows)
+    published = run_scheduled_publishes(dry_run=dry_run)
+
+    # 10. DASHBOARD
     subprocess.run([sys.executable, str(BASE_DIR / "dashboard_data.py")], check=True)
+
+    # 11. CLEAN UP
+    cleaned = [] if dry_run else ceo.cleanup_published_media()
+
+    # 12. UPDATE ME
+    if not dry_run:
+        ceo.write_run_report(synced_rows, learned_q, queued_msg, published, cleaned, stuck_report)
 
 
 if __name__ == "__main__":

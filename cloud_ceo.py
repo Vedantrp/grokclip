@@ -1,0 +1,725 @@
+#!/usr/bin/env python3
+"""Autonomous 2-hour Cloud CEO module (Steps 1, 3, 4, 5, 6, 7, 9, 11, 12 of the guide).
+
+Designed to run inside GitHub Actions every 2 hours even when the user's PC is shut down:
+- Step 1 (ANALYZE): Sync newly-live posts from publish_ledger.json into scoreboard.csv & fetch stats.
+- Step 3 (LEARN): Use GEMINI_API_KEY (free tier) to answer 1 data-raised question & log to learning.md.
+- Step 4-5 (SCOUT & VERIFY): Pull <24h EN GTA 6 Twitch clips, contact-sheet + audio check via Gemini Vision,
+  save GTA 6 proof frame, apply Send Test, reject NSFW/spoilers/GTA-V/bad cams, log rejects to log.md.
+- Step 6-7 (CUT & QA): Render via clip.py, verify QA frames via Gemini Vision, queue for 05:00/18:00 IST.
+- Step 11 (CLEAN UP): Remove temporary raw files and already-published MP4s >24h old to keep repo small.
+- Step 12 (UPDATE ME): Write concise summary to reports/latest_run.md & GITHUB_STEP_SUMMARY (quiet 23:00-07:00 IST unless critical).
+"""
+
+from __future__ import annotations
+
+import base64
+import csv
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+import clip as clip_mod
+import free_post as fp
+
+BASE_DIR = Path(__file__).resolve().parent
+SCOREBOARD_PATH = BASE_DIR / "scoreboard.csv"
+LOG_PATH = BASE_DIR / "log.md"
+LEARNING_PATH = BASE_DIR / "learning.md"
+LEDGER_PATH = BASE_DIR / "publish_ledger.json"
+APPROVED_QUEUE_PATH = BASE_DIR / "approved_queue.json"
+PROOF_DIR = BASE_DIR / "proof_frames"
+CLIPS_DIR = BASE_DIR / "clips"
+REPORTS_DIR = BASE_DIR / "reports"
+
+IST_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))
+GEMINI_MODEL = "gemini-2.5-flash"
+
+NSFW_BLOCK_RE = re.compile(
+    r"\b(boob|boobs|boobies|naked|nude|nudist|gyat|gooner|freaky|sex|porn|onlyfans|bouncing)\b",
+    flags=re.IGNORECASE,
+)
+SPOILER_BLOCK_RE = re.compile(
+    r"\b(ending|true ending|final mission|finale|dies|killed|leak|leaked|datamine|credits)\b",
+    flags=re.IGNORECASE,
+)
+
+
+def call_gemini_json(
+    prompt: str,
+    media_files: list[tuple[str, Path]] | None = None,
+    temperature: float = 0.2,
+) -> dict[str, Any]:
+    """Call Gemini REST API with text + optional inline images/audio and parse JSON."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise EnvironmentError("GEMINI_API_KEY not set.")
+
+    parts: list[dict[str, Any]] = [{"text": prompt}]
+    for mime, path in media_files or []:
+        b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+        parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+
+    body = {
+        "contents": [{"parts": parts}],
+        "generationConfig": {
+            "response_mime_type": "application/json",
+            "temperature": temperature,
+        },
+    }
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{GEMINI_MODEL}:generateContent?key={urllib.parse.quote(api_key)}"
+    )
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            resp_json = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Gemini HTTP {exc.code}: {err}") from None
+
+    cands = resp_json.get("candidates") or []
+    if not cands:
+        raise RuntimeError(f"Gemini returned no candidates: {resp_json}")
+    text = cands[0]["content"]["parts"][0]["text"]
+    return json.loads(text)
+
+
+def sync_ledger_to_scoreboard() -> int:
+    """Ensure every live submission in publish_ledger.json has a row in scoreboard.csv."""
+    if not LEDGER_PATH.exists() or not SCOREBOARD_PATH.exists():
+        return 0
+    ledger = fp.load_json(LEDGER_PATH, {"submissions": []})
+    with SCOREBOARD_PATH.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames or []
+        rows = list(reader)
+
+    existing = {(r.get("post_id"), (r.get("platform") or "").lower()) for r in rows}
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    added = 0
+
+    for sub in ledger.get("submissions", []):
+        pid = sub.get("post_id", "")
+        plat = (sub.get("platform") or "").lower()
+        if not pid or not plat or (pid, plat) in existing:
+            continue
+        sched_utc = fp.parse_iso_dt(sub["target_time_utc"]) if sub.get("target_time_utc") else now_utc
+        if sched_utc > now_utc:
+            continue  # Still scheduled in the future
+
+        sched_ist = sched_utc.astimezone(IST_TZ)
+        res = sub.get("result") or {}
+        notes_parts = []
+        if res.get("url"):
+            notes_parts.append(f"url={res['url']}")
+        if res.get("media_id"):
+            notes_parts.append(f"ig_media_id={res['media_id']}")
+
+        spec_path = CLIPS_DIR / f"{pid}.json"
+        hook_txt = ""
+        credit_txt = ""
+        if spec_path.exists():
+            spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            hook_txt = spec.get("teaser_text", "")
+            credit_txt = spec.get("credit", "")
+
+        rows.append(
+            {
+                "post_id": pid,
+                "date": sched_ist.strftime("%Y-%m-%d"),
+                "time": sched_ist.strftime("%H:%M"),
+                "platform": plat,
+                "pillar": "gta6_funny",
+                "format": "stack",
+                "hook": hook_txt,
+                "length_sec": "15",
+                "credit": credit_txt,
+                "views_12h": "",
+                "views_24h": "",
+                "views_72h": "",
+                "likes": "",
+                "reposts_or_shares": "",
+                "replies_or_comments": "",
+                "saves_or_bookmarks": "",
+                "followers_at_read": "",
+                "test_name": "",
+                "notes": "; ".join(notes_parts),
+            }
+        )
+        existing.add((pid, plat))
+        added += 1
+
+    if added:
+        with SCOREBOARD_PATH.open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
+    return added
+
+
+def fetch_channel_followers() -> dict[str, int]:
+    """Fetch latest YouTube subscriber count and Instagram follower count if tokens exist."""
+    counts: dict[str, int] = {}
+    yt_id = fp.ALLOWED_ACCOUNTS.get("youtube", "")
+    if yt_id and not yt_id.startswith("REPLACE_") and all(
+        os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")
+    ):
+        try:
+            tok = fp.get_yt_access_token()
+            req = urllib.request.Request(
+                f"https://www.googleapis.com/youtube/v3/channels?part=statistics&id={urllib.parse.quote(yt_id)}",
+                headers={"Authorization": f"Bearer {tok}"},
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                items = json.loads(resp.read().decode("utf-8")).get("items", [])
+            if items:
+                counts["youtube"] = int(items[0]["statistics"].get("subscriberCount", 0))
+        except Exception:
+            pass
+
+    ig_id = fp.ALLOWED_ACCOUNTS.get("instagram", "")
+    ig_tok = os.environ.get("IG_ACCESS_TOKEN", "").strip()
+    if ig_id and not ig_id.startswith("REPLACE_") and ig_tok:
+        try:
+            host = "https://graph.facebook.com/v22.0" if ig_tok.startswith("EA") else "https://graph.instagram.com/v22.0"
+            url = f"{host}/{ig_id}?fields=followers_count&access_token={urllib.parse.quote(ig_tok)}"
+            with urllib.request.urlopen(url, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            if "followers_count" in data:
+                counts["instagram"] = int(data["followers_count"])
+        except Exception:
+            pass
+    return counts
+
+
+def update_followers_in_scoreboard(counts: dict[str, int]) -> None:
+    if not counts or not SCOREBOARD_PATH.exists():
+        return
+    with SCOREBOARD_PATH.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames or []
+        rows = list(reader)
+    changed = False
+    for r in reversed(rows):
+        plat = (r.get("platform") or "").lower()
+        if plat in counts and not (r.get("followers_at_read") or "").strip():
+            r["followers_at_read"] = str(counts[plat])
+            changed = True
+    if changed:
+        with SCOREBOARD_PATH.open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
+
+
+def run_learn_step() -> str | None:
+    """Step 3: Pick 1 question from latest data, study primary sources, log to learning.md."""
+    if not os.environ.get("GEMINI_API_KEY", "").strip():
+        return None
+    today_str = dt.datetime.now(IST_TZ).strftime("%Y-%m-%d")
+    existing = LEARNING_PATH.read_text(encoding="utf-8") if LEARNING_PATH.exists() else ""
+    if f"## {today_str} — Cloud Research Pass" in existing:
+        return None  # At most 1 research entry per day to avoid noise
+
+    sb_preview = SCOREBOARD_PATH.read_text(encoding="utf-8")[:2500] if SCOREBOARD_PATH.exists() else ""
+    prompt = (
+        "You are the CEO of a GTA 6 faceless clipping page on Instagram Reels & YouTube Shorts.\n"
+        "Review this scoreboard snapshot and current learning.md, pick ONE specific open question, "
+        "reason from primary platform mechanics (IG Sends/Reach & Material Edit; YT Viewed% & APV loop; "
+        "Benign Violation humor; Berger & Milkman arousal), mark anything unconfirmed as UNVERIFIED, "
+        "and return JSON: {\"question\": \"...\", \"finding\": \"...\", \"action\": \"...\"}.\n\n"
+        f"Scoreboard:\n{sb_preview}\n\nRecent learning.md:\n{existing[-1800:]}"
+    )
+    try:
+        res = call_gemini_json(prompt)
+        entry = (
+            f"\n## {today_str} — Cloud Research Pass\n"
+            f"- **Question:** {res.get('question', '')}\n"
+            f"- **Finding:** {res.get('finding', '')}\n"
+            f"- **Action:** {res.get('action', '')}\n"
+        )
+        LEARNING_PATH.write_text(existing.rstrip() + "\n" + entry, encoding="utf-8")
+        return res.get("question")
+    except Exception as exc:
+        print(f"LEARN step skipped: {exc}")
+        return None
+
+
+def fetch_twitch_24h_gta6_clips(limit: int = 30) -> list[dict[str, Any]]:
+    """Query fresh (<24h) English GTA 6 Twitch clips (Helix if keys set, else public Twitch directory)."""
+    cid = os.environ.get("TWITCH_CLIENT_ID", "").strip()
+    csec = os.environ.get("TWITCH_CLIENT_SECRET", "").strip()
+    if cid and csec:
+        try:
+            tok_req = urllib.request.Request(
+                "https://id.twitch.tv/oauth2/token",
+                data=urllib.parse.urlencode(
+                    {"client_id": cid, "client_secret": csec, "grant_type": "client_credentials"}
+                ).encode("utf-8"),
+                method="POST",
+            )
+            with urllib.request.urlopen(tok_req, timeout=15) as resp:
+                tok = json.loads(resp.read().decode("utf-8"))["access_token"]
+            started_at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=22)).isoformat().replace("+00:00", "Z")
+            # Grand Theft Auto VI game lookup
+            g_req = urllib.request.Request(
+                "https://api.twitch.tv/helix/games?name=" + urllib.parse.quote("Grand Theft Auto VI"),
+                headers={"Client-Id": cid, "Authorization": f"Bearer {tok}"},
+            )
+            with urllib.request.urlopen(g_req, timeout=15) as resp:
+                gdata = json.loads(resp.read().decode("utf-8")).get("data", [])
+            if gdata:
+                gid = gdata[0]["id"]
+                c_req = urllib.request.Request(
+                    f"https://api.twitch.tv/helix/clips?game_id={gid}&started_at={started_at}&first={limit}",
+                    headers={"Client-Id": cid, "Authorization": f"Bearer {tok}"},
+                )
+                with urllib.request.urlopen(c_req, timeout=15) as resp:
+                    clips = json.loads(resp.read().decode("utf-8")).get("data", [])
+                return [
+                    {
+                        "url": c["url"],
+                        "title": c["title"],
+                        "created_at": c["created_at"],
+                        "duration": c["duration"],
+                        "views": c["view_count"],
+                        "broadcaster": c["broadcaster_name"].lower(),
+                    }
+                    for c in clips
+                    if c.get("language") == "en"
+                ]
+        except Exception:
+            pass
+
+    query = """
+    query ClipsDirectory($gameName: String!, $limit: Int!, $criteria: GameClipsInput) {
+      game(name: $gameName) {
+        clips(first: $limit, criteria: $criteria) {
+          edges {
+            node {
+              url title viewCount createdAt durationSeconds
+              broadcaster { login displayName }
+            }
+          }
+        }
+      }
+    }
+    """
+    payload = [{
+        "operationName": "ClipsDirectory",
+        "variables": {
+            "gameName": "Grand Theft Auto VI",
+            "limit": limit,
+            "criteria": {"filter": "LAST_DAY", "languages": ["EN"]},
+        },
+        "query": query,
+    }]
+    req = urllib.request.Request(
+        "https://gql.twitch.tv/gql",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko", "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    edges = data[0].get("data", {}).get("game", {}).get("clips", {}).get("edges", [])
+    return [
+        {
+            "url": e["node"]["url"],
+            "title": e["node"]["title"],
+            "created_at": e["node"]["createdAt"],
+            "duration": e["node"]["durationSeconds"],
+            "views": e["node"]["viewCount"],
+            "broadcaster": e["node"]["broadcaster"]["login"],
+        }
+        for e in edges
+    ]
+
+
+def already_seen_sources() -> set[str]:
+    seen: set[str] = set()
+    for p in (LOG_PATH, APPROVED_QUEUE_PATH):
+        if p.exists():
+            txt = p.read_text(encoding="utf-8")
+            seen.update(re.findall(r"https://www\.twitch\.tv/\S+/clip/[^\s\)`\"']+", txt))
+    return seen
+
+
+def next_post_id(queue: list[dict[str, Any]]) -> str:
+    nums = []
+    for item in queue:
+        m = re.match(r"GTA-(\d+)", item.get("post_id", ""))
+        if m:
+            nums.append(int(m.group(1)))
+    if LOG_PATH.exists():
+        for m in re.findall(r"GTA-(\d+)", LOG_PATH.read_text(encoding="utf-8")):
+            nums.append(int(m))
+    return f"GTA-{(max(nums, default=0) + 1):03d}"
+
+
+def next_open_slot_ist(queue: list[dict[str, Any]]) -> str | None:
+    """Return the next open 05:00 IST or 18:00 IST slot (only queues up to 2 days ahead)."""
+    taken = {item.get("scheduled_time_ist") for item in queue}
+    for slot in fp.next_daily_slots(days=2):
+        if slot not in taken:
+            return slot
+    return None
+
+
+def append_reject(url: str, broadcaster: str, reason: str) -> None:
+    today = dt.datetime.now(IST_TZ).strftime("%Y-%m-%d")
+    line = f"- `{today}` | `{url}` (`@{broadcaster}`) — Rejected: {reason}\n"
+    txt = LOG_PATH.read_text(encoding="utf-8") if LOG_PATH.exists() else ""
+    LOG_PATH.write_text(txt.rstrip() + "\n" + line, encoding="utf-8")
+
+
+def append_approved_log(
+    post_id: str,
+    slot_ist: str,
+    cand: dict[str, Any],
+    plan: dict[str, Any],
+    proof_rel: str,
+) -> None:
+    txt = LOG_PATH.read_text(encoding="utf-8") if LOG_PATH.exists() else ""
+    block = (
+        f"\n### {post_id} — @{cand['broadcaster']} (Cloud Auto-Cut)\n"
+        f"- **Date / Time (IST):** `{slot_ist}` (queued)\n"
+        f"- **Approval:** **CLOUD AUTO-APPROVED** (Gemini Vision QA passed)\n"
+        f"- **Source URL & Created At:** `{cand['url']}` (`{cand['created_at']}`)\n"
+        f"- **Credit:** `@{cand['broadcaster']} (Twitch)`\n"
+        f"- **Proof Frame:** [{Path(proof_rel).name}]({proof_rel}) ({plan.get('proof_cue', '')})\n"
+        f"- **Pillar / Experiment:** {plan.get('pillar', 'gta6_funny')}\n"
+        f"- **Send Test:** {plan.get('send_test', '')}\n"
+        f"- **Hook Text:** `\"{plan.get('teaser_text', '')}\"`\n"
+        f"- **YT Title:** `{plan.get('yt_title', '')}`\n"
+        f"- **Caption:** `{plan.get('caption', '').splitlines()[0]}`\n"
+        f"- **IG First Comment:** `{plan.get('ig_first_comment', '')}`\n"
+        f"- **Live Links:** `IG: queued | YT: queued`\n"
+    )
+    marker = "## Scout Rejects Log"
+    if marker in txt:
+        head, tail = txt.split(marker, 1)
+        LOG_PATH.write_text(head.rstrip() + "\n" + block + "\n---\n\n" + marker + tail, encoding="utf-8")
+    else:
+        LOG_PATH.write_text(txt + block, encoding="utf-8")
+
+
+def scout_verify_cut_one() -> str | None:
+    """Steps 4-7: Scout fresh clips, verify with Gemini Vision, cut with clip.py, QA, queue."""
+    if not os.environ.get("GEMINI_API_KEY", "").strip():
+        print("GEMINI_API_KEY not set — skipping cloud AI scout/cut.")
+        return None
+
+    queue = fp.load_json(APPROVED_QUEUE_PATH, [])
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    pending_count = sum(
+        1 for q in queue if fp.parse_iso_dt(q["scheduled_time_ist"]) > now_utc
+    )
+    if pending_count >= 4:
+        print(f"Queue already has {pending_count} upcoming clips (>=2 days buffer) — skipping scout.")
+        return None
+
+    slot_ist = next_open_slot_ist(queue)
+    if not slot_ist:
+        print("All 05:00/18:00 IST slots in next 2 days are filled.")
+        return None
+
+    try:
+        candidates = fetch_twitch_24h_gta6_clips(limit=30)
+    except Exception as exc:
+        print(f"Twitch scout failed: {exc}")
+        return None
+
+    seen = already_seen_sources()
+    with tempfile.TemporaryDirectory(prefix="cloud_scout_") as tmp:
+        tmp_dir = Path(tmp)
+        checked = 0
+        for cand in candidates:
+            if checked >= 4:
+                break
+            url = cand["url"]
+            title = cand["title"]
+            dur = float(cand.get("duration") or 0)
+            if url in seen or dur < 14 or dur > 65:
+                continue
+            if NSFW_BLOCK_RE.search(title) or SPOILER_BLOCK_RE.search(title):
+                append_reject(url, cand["broadcaster"], "title blocked by NSFW/spoiler filter")
+                seen.add(url)
+                continue
+
+            checked += 1
+            raw_mp4 = tmp_dir / f"cand_{checked}.mp4"
+            try:
+                subprocess.run(
+                    ["yt-dlp", "-o", str(raw_mp4), url, "--no-warnings", "--quiet"],
+                    check=True,
+                    timeout=60,
+                )
+            except Exception as exc:
+                append_reject(url, cand["broadcaster"], f"download failed: {exc}")
+                continue
+
+            probe = clip_mod.probe_video(raw_mp4)
+            v_dur = probe["video_duration"]
+            # Build 2s contact sheet (resized to JPG for Gemini) + mid grid frame + mp3
+            sheet_png = tmp_dir / f"sheet_{checked}.png"
+            sheet_jpg = tmp_dir / f"sheet_{checked}.jpg"
+            grid_jpg = tmp_dir / f"grid_{checked}.jpg"
+            mp3_path = tmp_dir / f"audio_{checked}.mp3"
+
+            clip_mod.make_contact_sheet(raw_mp4, sheet_png, interval=2.0, cols=4)
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(sheet_png), "-vf", "scale='min(1600,iw)':-2", str(sheet_jpg)],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error", "-ss", f"{v_dur * 0.6:.2f}", "-i", str(raw_mp4),
+                    "-vf", "drawgrid=width=100:height=100:thickness=1:color=yellow@0.6",
+                    "-frames:v", "1", str(grid_jpg),
+                ],
+                check=True,
+            )
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(raw_mp4), "-vn", "-acodec", "libmp3lame", "-q:a", "4", str(mp3_path)],
+                check=True,
+            )
+
+            # Inspect source video resolution
+            res_out = subprocess.check_output(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(raw_mp4)],
+                text=True,
+            ).strip()
+            src_w, src_h = [int(x) for x in res_out.split(",")]
+
+            prompt = (
+                f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) Twitch clip by @{cand['broadcaster']} ('{title}') "
+                "for a GTA 6 funny-moments faceless page.\n"
+                "REJECT immediately if ANY of these apply: not real GTA 6 (e.g. GTA V), no real facecam reaction "
+                "(VTuber/tiny/missing cam), sexual/NSFW, animal harm, slurs, story spoiler, pre-edited vertical, "
+                "or not genuinely funny/send-worthy.\n"
+                "If ACCEPTED, design a 12-16s payoff-first edit in source seconds:\n"
+                "- facecam [x,y,w,h] tightly inside webcam border; game [x,y,w,h] excluding facecam/chat/captions\n"
+                "- teaser {start,end} (2-3.5s from payoff/end), teaser_text (ALL CAPS, no emoji, includes GTA 6/Lucia/Jason)\n"
+                "- keep [[start,end], ...] (aim 8+ s before payoff returns)\n"
+                "- 1 freeze {at,duration,text} OR slowmo {start,end,speed} + optional punchlines (no emoji in burned text)\n"
+                "- srt: exact heard words only (never guess unclear speech!)\n"
+                "- caption (1-6 word friend joke + 1 emoji, NO 'Credit:'/'hashtags' yet — add those or let us append), "
+                "yt_title (<70 chars), ig_first_comment (debate question), send_test, proof_timestamp_sec, proof_cue.\n"
+                "Return JSON strictly:\n"
+                "{\"accept\": bool, \"reject_reason\": \"...\", \"proof_timestamp_sec\": float, \"proof_cue\": \"...\", "
+                "\"send_test\": \"...\", \"pillar\": \"...\", \"facecam\": [x,y,w,h], \"game\": [x,y,w,h], "
+                "\"teaser\": {\"start\": float, \"end\": float}, \"teaser_text\": \"...\", "
+                "\"keep\": [[float, float]], \"freeze\": [{\"at\": float, \"duration\": float, \"text\": \"...\"}], "
+                "\"punchlines\": [{\"start\": float, \"end\": float, \"text\": \"...\"}], "
+                "\"srt_cues\": [{\"start\": float, \"end\": float, \"text\": \"...\"}], "
+                "\"caption_hook\": \"...\", \"yt_title\": \"...\", \"ig_first_comment\": \"...\"}"
+            )
+            try:
+                plan = call_gemini_json(
+                    prompt,
+                    media_files=[
+                        ("image/jpeg", sheet_jpg),
+                        ("image/jpeg", grid_jpg),
+                        ("audio/mp3", mp3_path),
+                    ],
+                )
+            except Exception as exc:
+                append_reject(url, cand["broadcaster"], f"Gemini inspect error: {exc}")
+                continue
+
+            if not plan.get("accept"):
+                append_reject(url, cand["broadcaster"], plan.get("reject_reason", "rejected by AI scout"))
+                continue
+
+            post_id = next_post_id(queue)
+            CLIPS_DIR.mkdir(parents=True, exist_ok=True)
+            PROOF_DIR.mkdir(parents=True, exist_ok=True)
+
+            # Save proof frame
+            proof_ts = float(plan.get("proof_timestamp_sec") or v_dur * 0.5)
+            proof_path = PROOF_DIR / f"{post_id}_proof.png"
+            subprocess.run(
+                ["ffmpeg", "-y", "-v", "error", "-ss", f"{proof_ts:.2f}", "-i", str(raw_mp4), "-frames:v", "1", str(proof_path)],
+                check=True,
+            )
+
+            # Write SRT
+            srt_path = CLIPS_DIR / f"{post_id}.srt"
+            srt_lines = []
+            for i, c in enumerate(plan.get("srt_cues") or [], 1):
+                s0 = dt.timedelta(seconds=float(c["start"]))
+                s1 = dt.timedelta(seconds=float(c["end"]))
+                def fmt(td: dt.timedelta) -> str:
+                    tot = td.total_seconds()
+                    h, rem = divmod(tot, 3600)
+                    m, s = divmod(rem, 60)
+                    return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int((s - int(s))*1000):03d}"
+                srt_lines.append(f"{i}\n{fmt(s0)} --> {fmt(s1)}\n{c['text'].strip()}\n\n")
+            srt_path.write_text("".join(srt_lines), encoding="utf-8")
+
+            spec_path = CLIPS_DIR / f"{post_id}.json"
+            spec = {
+                "src": str(raw_mp4),
+                "out": f"{post_id}.mp4",
+                "credit": f"@{cand['broadcaster']} (Twitch)",
+                "layout": "stack",
+                "facecam": plan["facecam"],
+                "game": plan["game"],
+                "teaser": plan["teaser"],
+                "teaser_text": clip_mod.EMOJI_RE.sub("", plan["teaser_text"]).strip(),
+                "keep": plan["keep"],
+                "freeze": plan.get("freeze") or [],
+                "punchlines": [
+                    {**p, "text": clip_mod.EMOJI_RE.sub("", p["text"]).strip()}
+                    for p in (plan.get("punchlines") or [])
+                ],
+                "subtitles": f"{post_id}.srt",
+                "volume": 1.35,
+            }
+            spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
+
+            try:
+                clip_mod.render_clip(spec_path, strip_emoji=True, qa_frames=True)
+            except Exception as exc:
+                append_reject(url, cand["broadcaster"], f"render failed: {exc}")
+                spec_path.unlink(missing_ok=True)
+                srt_path.unlink(missing_ok=True)
+                proof_path.unlink(missing_ok=True)
+                continue
+
+            # Step 7: QA frames visual check via Gemini
+            qa_dir = CLIPS_DIR / f"{post_id}_qa"
+            qa_imgs = [("image/png", p) for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"] if p.exists()]
+            qa_res = call_gemini_json(
+                "Inspect these full-res rendered QA frames (hook, payoff, end). "
+                "Fail if any text covers the facecam, any third-party watermark/burned captions remain, "
+                "or the crop looks broken. Return JSON: {\"pass\": bool, \"reason\": \"...\"}.",
+                media_files=qa_imgs,
+            )
+            if not qa_res.get("pass"):
+                append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason')}")
+                (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
+                shutil.rmtree(qa_dir, ignore_errors=True)
+                spec_path.unlink(missing_ok=True)
+                srt_path.unlink(missing_ok=True)
+                proof_path.unlink(missing_ok=True)
+                continue
+
+            # Replace raw src path inside spec with placeholder so no /tmp paths are committed
+            spec["src"] = f"source_{post_id}.mp4"
+            spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
+
+            full_caption = (
+                f"{plan['caption_hook'].strip()}\n"
+                f"Credit: @{cand['broadcaster']} (Twitch)\n"
+                f"#gta6 #{cand['broadcaster']} #vicecity #gaming #funnymoments"
+            )
+            plan["caption"] = full_caption
+            queue.append(
+                {
+                    "post_id": post_id,
+                    "approved": True,
+                    "video": f"clips/{post_id}.mp4",
+                    "platforms": ["instagram", "youtube"],
+                    "scheduled_time_ist": slot_ist,
+                    "yt_title": plan["yt_title"][:95],
+                    "caption": full_caption,
+                    "ig_first_comment": plan.get("ig_first_comment", ""),
+                }
+            )
+            APPROVED_QUEUE_PATH.write_text(json.dumps(queue, indent=2), encoding="utf-8")
+            append_approved_log(post_id, slot_ist, cand, plan, f"proof_frames/{post_id}_proof.png")
+            return f"{post_id} queued for {slot_ist}"
+
+    return None
+
+
+def cleanup_published_media() -> list[str]:
+    """Step 11: Remove rendered MP4s/QA dirs after BOTH IG and YT have published (>24h old)."""
+    if not LEDGER_PATH.exists():
+        return []
+    ledger = fp.load_json(LEDGER_PATH, {"submissions": []})
+    by_post: dict[str, list[dict[str, Any]]] = {}
+    for s in ledger.get("submissions", []):
+        by_post.setdefault(s.get("post_id", ""), []).append(s)
+
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    removed: list[str] = []
+    for pid, subs in by_post.items():
+        plats = {s.get("platform") for s in subs}
+        if not {"instagram", "youtube"}.issubset(plats):
+            continue
+        latest_t = max(fp.parse_iso_dt(s["target_time_utc"]) for s in subs if s.get("target_time_utc"))
+        if (now_utc - latest_t).total_seconds() < 24 * 3600:
+            continue
+        mp4 = CLIPS_DIR / f"{pid}.mp4"
+        qa_dir = CLIPS_DIR / f"{pid}_qa"
+        if mp4.exists():
+            mp4.unlink()
+            removed.append(str(mp4.name))
+        if qa_dir.exists():
+            shutil.rmtree(qa_dir, ignore_errors=True)
+            removed.append(str(qa_dir.name))
+    return removed
+
+
+def write_run_report(
+    synced_rows: int,
+    learned_q: str | None,
+    queued_msg: str | None,
+    published: list[str],
+    cleaned: list[str],
+    stuck_report: dict[str, Any],
+) -> None:
+    """Step 12: Write concise summary to reports/latest_run.md and GitHub Actions summary."""
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    now_ist = dt.datetime.now(IST_TZ)
+    quiet_hours = now_ist.hour >= 23 or now_ist.hour < 7
+    critical = bool(stuck_report.get("both_stuck_at_once"))
+
+    lines = [
+        f"# Cloud CEO Run — {now_ist.strftime('%Y-%m-%d %H:%M IST')}",
+        f"- **Quiet Hours:** {'Yes (23:00-07:00 IST)' if quiet_hours else 'No'} | **Critical Alert:** {critical}",
+        f"- **Published this run:** {', '.join(published) if published else 'None'}",
+        f"- **Synced newly-live rows:** {synced_rows}",
+        f"- **Learn question:** {learned_q or 'Skipped / already logged today'}",
+        f"- **Scout/Cut:** {queued_msg or 'None queued this cycle'}",
+        f"- **Cleanup:** {', '.join(cleaned) if cleaned else 'Nothing expired'}",
+        f"- **Stuck actions:** {', '.join(stuck_report.get('actions', [])) or 'All clean'}",
+    ]
+    report_txt = "\n".join(lines) + "\n"
+    (REPORTS_DIR / "latest_run.md").write_text(report_txt, encoding="utf-8")
+
+    gh_summary = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
+    if gh_summary:
+        Path(gh_summary).write_text(report_txt, encoding="utf-8")
+
+    # Optional user-supplied webhook (only alerts during daytime, 07:00 IST recap, or critical break)
+    webhook = os.environ.get("NOTIFY_WEBHOOK_URL", "").strip()
+    if webhook and (critical or not quiet_hours):
+        try:
+            req = urllib.request.Request(
+                webhook,
+                data=json.dumps({"content": report_txt}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            urllib.request.urlopen(req, timeout=10).read()
+        except Exception:
+            pass

@@ -2,12 +2,9 @@ name: GTA 6 Clipping Cloud Pipeline ($0 / PC-Off)
 
 on:
   schedule:
-    # Runs at 04:45 IST (23:15 UTC) and 17:45 IST (12:15 UTC) for 05:00 & 18:00 IST slots,
-    # plus 09:00 IST (03:30 UTC) and 21:00 IST (15:30 UTC) for analytics & stuck-post checks.
-    - cron: "15 23 * * *"
-    - cron: "30 3 * * *"
-    - cron: "15 12 * * *"
-    - cron: "30 15 * * *"
+    # Wakes up every 2 hours around the clock (05:45, 07:45, ..., 17:45, ..., 03:45 IST)
+    # 17:45 IST hits the 18:00 IST slot; 05:45 IST hits the 05:00 IST slot cleanly within [-60m, +120m].
+    - cron: "15 */2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,7 +13,7 @@ permissions:
 jobs:
   run-pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -33,22 +30,26 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
           pip install --quiet yt-dlp
 
-      - name: Run cloud pipeline (stuck check, analytics, free publish, dashboard)
+      - name: Run 2-hour Cloud CEO loop
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
         run: python cloud_run.py
 
-      - name: Commit updated tracking state and dashboard
+      - name: Commit updated tracking state, cut clips, and dashboard
         run: |
           git config user.name "clipper-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in scoreboard.csv log.md learning.md publish_ledger.json pause_state.json stuck_state.json dashboard.html approved_queue.json; do
-            [ -e "$f" ] && git add "$f"
+          for f in scoreboard.csv log.md learning.md publish_ledger.json pause_state.json stuck_state.json dashboard.html approved_queue.json clips proof_frames reports; do
+            [ -e "$f" ] && git add -A "$f"
           done
           if ! git diff --cached --quiet; then
-            git commit -m "chore: cloud pipeline update [skip ci]"
+            git commit -m "chore: 2h cloud ceo update [skip ci]"
             git push
           fi

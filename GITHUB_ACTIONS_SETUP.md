@@ -53,12 +53,14 @@ Commit and push that change.
 
 ---
 
-## Step 4: Add the 4 GitHub Repository Secrets
-In your GitHub repo -> **Settings -> Secrets and variables -> Actions -> New repository secret**, add:
-- `YT_CLIENT_ID`
-- `YT_CLIENT_SECRET`
-- `YT_REFRESH_TOKEN`
-- `IG_ACCESS_TOKEN`
+## Step 4: Add the GitHub Secrets (`Settings -> Secrets and variables -> Actions`)
+Add these free secrets at `https://github.com/Vedantrp/grokclip/settings/secrets/actions`:
+- **`YT_CLIENT_ID`**
+- **`YT_CLIENT_SECRET`**
+- **`YT_REFRESH_TOKEN`**
+- **`IG_ACCESS_TOKEN`**
+- **`GEMINI_API_KEY`** *(Free at `https://aistudio.google.com/apikey` — unlocks full 2-hour cloud auto-scouting, visual GTA 6 verification, facecam cropping, QA, and `learning.md` updates!)*
+- *(Optional)* **`TWITCH_CLIENT_ID`** & **`TWITCH_CLIENT_SECRET`** (free at `dev.twitch.tv`), **`NOTIFY_WEBHOOK_URL`** (Discord/Slack webhook for daytime & critical alerts).
 
 *(Never paste these into code, logs, or chat.)*
 

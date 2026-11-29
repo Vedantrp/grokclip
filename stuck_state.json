@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-28T18:36:12.721672+00:00",
+  "checked_at_utc": "2026-11-29T03:41:21.661852+00:00",
   "platforms": {
     "instagram": {
       "total_evaluated": 0,
@@ -9,13 +9,23 @@
       "stuck_posts": []
     },
     "youtube": {
-      "total_evaluated": 0,
-      "stuck_count": 0,
-      "consecutive_stuck_tail": 0,
-      "latest_is_stuck": false,
-      "stuck_posts": []
+      "total_evaluated": 1,
+      "stuck_count": 1,
+      "consecutive_stuck_tail": 1,
+      "latest_is_stuck": true,
+      "stuck_posts": [
+        {
+          "post_id": "GTA-001",
+          "post_dt_utc": "2026-11-28T23:30:00+00:00",
+          "age_hours": 4.19,
+          "views": 2,
+          "stuck": true
+        }
+      ]
     }
   },
-  "actions": [],
+  "actions": [
+    "SINGLE_STUCK (youtube): Check IG Account Status / YT Studio first, delete original, repost once as fresh cut."
+  ],
   "both_stuck_at_once": false
 }

@@ -116,7 +116,7 @@
 <!-- DASHBOARD_DATA_START -->
 <script id="dashboard-data" type="application/json">
 {
-  "generated_at_ist": "2026-11-29 00:06 IST",
+  "generated_at_ist": "2026-11-29 09:11 IST",
   "page": {
     "niche": "GTA 6 Funny Moments",
     "platforms": [
@@ -138,23 +138,82 @@
     },
     "youtube": {
       "label": "YouTube Shorts",
-      "posts": 0,
-      "total_views": 0,
+      "posts": 1,
+      "total_views": 2,
       "followers": 0,
       "share_rate": 0.0,
       "like_rate": 0.0,
       "comment_rate": 0.0
     }
   },
-  "views_over_time": [],
-  "clips": [],
-  "top_clips": [],
+  "views_over_time": [
+    {
+      "date": "2026-11-29",
+      "instagram": 0,
+      "youtube": 2
+    }
+  ],
+  "clips": [
+    {
+      "post_id": "GTA-001",
+      "date": "2026-11-29",
+      "time": "05:00",
+      "platform": "youtube",
+      "pillar": "gta6_funny",
+      "format": "stack",
+      "hook": "13 YEARS FOR THIS GTA 6 COP CAR",
+      "length_sec": 15.0,
+      "credit": "@banksatkin (Twitch)",
+      "views_12h": 0,
+      "views_24h": 2,
+      "views_72h": 0,
+      "views": 2,
+      "likes": 0,
+      "shares": 0,
+      "comments": 0,
+      "saves": 0,
+      "followers": 0,
+      "share_rate": 0.0,
+      "like_rate": 0.0,
+      "comment_rate": 0.0,
+      "test_name": "",
+      "notes": "url=https://www.youtube.com/shorts/qpiCKc_T13c"
+    }
+  ],
+  "top_clips": [
+    {
+      "post_id": "GTA-001",
+      "date": "2026-11-29",
+      "time": "05:00",
+      "platform": "youtube",
+      "pillar": "gta6_funny",
+      "format": "stack",
+      "hook": "13 YEARS FOR THIS GTA 6 COP CAR",
+      "length_sec": 15.0,
+      "credit": "@banksatkin (Twitch)",
+      "views_12h": 0,
+      "views_24h": 2,
+      "views_72h": 0,
+      "views": 2,
+      "likes": 0,
+      "shares": 0,
+      "comments": 0,
+      "saves": 0,
+      "followers": 0,
+      "share_rate": 0.0,
+      "like_rate": 0.0,
+      "comment_rate": 0.0,
+      "test_name": "",
+      "notes": "url=https://www.youtube.com/shorts/qpiCKc_T13c"
+    }
+  ],
   "insights": {
     "working": [
-      "3 initial test clips (GTA-001..GTA-003) cut, proof-framed, and dry-run verified."
+      "youtube: 1 posts, 2 total views, 0.0% share rate."
     ],
     "not_working": [
-      "No live posts published yet \u2014 awaiting approval & Blotato API key/account IDs to begin data collection."
+      "No post has reached the >= 1.0% share/send-rate target yet.",
+      "youtube: 1 post(s) under 20 plays \u2014 check stuck-post log."
     ]
   },
   "experiments": [
@@ -242,7 +301,7 @@
     "history": []
   },
   "stuck_state": {
-    "checked_at_utc": "2026-11-28T18:36:12.721672+00:00",
+    "checked_at_utc": "2026-11-29T03:41:21.661852+00:00",
     "platforms": {
       "instagram": {
         "total_evaluated": 0,
@@ -252,24 +311,34 @@
         "stuck_posts": []
       },
       "youtube": {
-        "total_evaluated": 0,
-        "stuck_count": 0,
-        "consecutive_stuck_tail": 0,
-        "latest_is_stuck": false,
-        "stuck_posts": []
+        "total_evaluated": 1,
+        "stuck_count": 1,
+        "consecutive_stuck_tail": 1,
+        "latest_is_stuck": true,
+        "stuck_posts": [
+          {
+            "post_id": "GTA-001",
+            "post_dt_utc": "2026-11-28T23:30:00+00:00",
+            "age_hours": 4.19,
+            "views": 2,
+            "stuck": true
+          }
+        ]
       }
     },
-    "actions": [],
+    "actions": [
+      "SINGLE_STUCK (youtube): Check IG Account Status / YT Studio first, delete original, repost once as fresh cut."
+    ],
     "both_stuck_at_once": false
   },
   "monetization": {
     "phase": "Phase 1: Audience Only (Days 1-14)",
-    "days_active": 0,
+    "days_active": 1,
     "audience_only_target_days": 14,
     "milestones": [
       {
         "name": "14-Day Audience-Only Window",
-        "current": 0,
+        "current": 1,
         "target": 14,
         "unit": "days"
       },
