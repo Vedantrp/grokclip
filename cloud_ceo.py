@@ -183,7 +183,11 @@ def call_ai_json(
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     if groq_key:
         groq_models = (
-            ["meta-llama/llama-4-scout-17b-16e-instruct"]
+            [
+                "meta-llama/llama-4-scout-17b-16e-instruct",
+                "meta-llama/llama-4-maverick-17b-128e-instruct",
+                "qwen/qwen3.8-27b",
+            ]
             if has_img
             else ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct"]
         )
@@ -1073,6 +1077,10 @@ def write_run_report(
     quiet_hours = now_ist.hour >= 23 or now_ist.hour < 7
     critical = bool(stuck_report.get("both_stuck_at_once"))
 
+    configured = [
+        k for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY")
+        if os.environ.get(k, "").strip()
+    ]
     lines = [
         f"# Cloud CEO Run — {now_ist.strftime('%Y-%m-%d %H:%M IST')}",
         f"- **Quiet Hours:** {'Yes (23:00-07:00 IST)' if quiet_hours else 'No'} | **Critical Alert:** {critical}",
@@ -1082,7 +1090,7 @@ def write_run_report(
         f"- **Scout/Cut:** {queued_msg or 'None queued this cycle'}",
         f"- **Cleanup:** {', '.join(cleaned) if cleaned else 'Nothing expired'}",
         f"- **Stuck actions:** {', '.join(stuck_report.get('actions', [])) or 'All clean'}",
-        f"- **Model / Notes:** {_RESOLVED_MODEL or GEMINI_MODEL} | {'; '.join(RUN_NOTES) if RUN_NOTES else 'OK'}",
+        f"- **Model / Notes:** {_RESOLVED_MODEL or 'none'} (keys={','.join(configured) or 'none'}) | {'; '.join(RUN_NOTES) if RUN_NOTES else 'OK'}",
     ]
     report_txt = "\n".join(lines) + "\n"
     (REPORTS_DIR / "latest_run.md").write_text(report_txt, encoding="utf-8")
