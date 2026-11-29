@@ -52,7 +52,7 @@ RUN_NOTES: list[str] = []
 def has_ai_configured() -> bool:
     return any(
         os.environ.get(k, "").strip()
-        for k in ("GH_MODELS_TOKEN", "GITHUB_TOKEN", "GROQ_API_KEY", "GEMINI_API_KEY")
+        for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY")
     )
 
 
@@ -176,43 +176,12 @@ def call_ai_json(
     media_files: list[tuple[str, Path]] | None = None,
     temperature: float = 0.2,
 ) -> dict[str, Any]:
-    """Route JSON/vision requests across GitHub Models (built-in) -> Groq -> Gemini."""
+    """Route JSON/vision requests across Groq -> OpenRouter (:free) -> Gemini."""
     errors: list[str] = []
-
-    gh_tok = os.environ.get("GH_MODELS_TOKEN", "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
-    if gh_tok:
-        try:
-            return call_openai_compat_json(
-                "github",
-                "https://models.github.ai/inference/chat/completions",
-                gh_tok,
-                ["openai/gpt-4o-mini", "openai/gpt-4.1-mini"],
-                prompt,
-                media_files=media_files,
-                temperature=temperature,
-                extra_headers={
-                    "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                },
-            )
-        except Exception as exc:
-            errors.append(str(exc))
-        try:
-            return call_openai_compat_json(
-                "gh-azure",
-                "https://models.inference.ai.azure.com/chat/completions",
-                gh_tok,
-                ["gpt-4o-mini", "gpt-4o"],
-                prompt,
-                media_files=media_files,
-                temperature=temperature,
-            )
-        except Exception as exc:
-            errors.append(str(exc))
+    has_img = any(m.startswith("image/") for m, _ in (media_files or []))
 
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     if groq_key:
-        has_img = any(m.startswith("image/") for m, _ in (media_files or []))
         groq_models = (
             ["meta-llama/llama-4-scout-17b-16e-instruct"]
             if has_img
@@ -231,6 +200,26 @@ def call_ai_json(
         except Exception as exc:
             errors.append(str(exc))
 
+    or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if or_key:
+        or_models = (
+            ["google/gemma-3-27b-it:free", "meta-llama/llama-4-scout:free"]
+            if has_img
+            else ["google/gemma-3-27b-it:free", "meta-llama/llama-3.3-70b-instruct:free"]
+        )
+        try:
+            return call_openai_compat_json(
+                "openrouter",
+                "https://openrouter.ai/api/v1/chat/completions",
+                or_key,
+                or_models,
+                prompt,
+                media_files=media_files,
+                temperature=temperature,
+            )
+        except Exception as exc:
+            errors.append(str(exc))
+
     if os.environ.get("GEMINI_API_KEY", "").strip():
         try:
             return call_gemini_json(prompt, media_files=media_files, temperature=temperature)
@@ -238,7 +227,7 @@ def call_ai_json(
             errors.append(str(exc))
 
     if not errors:
-        raise EnvironmentError("No AI provider configured (GITHUB_TOKEN, GROQ_API_KEY, or GEMINI_API_KEY).")
+        raise EnvironmentError("No AI provider configured (GROQ_API_KEY, OPENROUTER_API_KEY, or GEMINI_API_KEY).")
     raise RuntimeError(" | ".join(errors))
 
 NSFW_BLOCK_RE = re.compile(
@@ -585,44 +574,53 @@ def fetch_twitch_24h_gta6_clips(limit: int = 30) -> list[dict[str, Any]]:
       }
     }
     """
-    payload = [{
-        "operationName": "ClipsDirectory",
-        "variables": {
-            "gameName": "Grand Theft Auto VI",
-            "limit": limit,
-            "criteria": {"filter": "LAST_DAY", "languages": ["EN"]},
-        },
-        "query": query,
-    }]
-    req = urllib.request.Request(
-        "https://gql.twitch.tv/gql",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko", "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    root = data[0] if isinstance(data, list) and data else {}
-    if root.get("errors"):
-        raise RuntimeError(f"Twitch GQL errors: {root['errors']}")
-    game_obj = (root.get("data") or {}).get("game") or {}
-    edges = (game_obj.get("clips") or {}).get("edges") or []
-    return [
-        {
-            "url": e["node"]["url"],
-            "title": e["node"]["title"],
-            "created_at": e["node"]["createdAt"],
-            "duration": e["node"]["durationSeconds"],
-            "views": e["node"]["viewCount"],
-            "broadcaster": ((e["node"].get("broadcaster") or {}).get("login") or "unknown").lower(),
-        }
-        for e in edges
-        if e.get("node")
-    ]
+    last_gql_err: Exception | None = None
+    for criteria in ({"filter": "LAST_DAY"}, {"filter": "LAST_WEEK", "languages": ["EN"]}):
+        payload = [{
+            "operationName": "ClipsDirectory",
+            "variables": {
+                "gameName": "Grand Theft Auto VI",
+                "limit": limit,
+                "criteria": criteria,
+            },
+            "query": query,
+        }]
+        req = urllib.request.Request(
+            "https://gql.twitch.tv/gql",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Client-Id": "kimne78kx3ncx6brgo4mv6wki5h1ko", "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            root = data[0] if isinstance(data, list) and data else {}
+            if root.get("errors"):
+                raise RuntimeError(f"Twitch GQL errors ({criteria['filter']}): {root['errors']}")
+            game_obj = (root.get("data") or {}).get("game") or {}
+            edges = (game_obj.get("clips") or {}).get("edges") or []
+            if edges:
+                return [
+                    {
+                        "url": e["node"]["url"],
+                        "title": e["node"]["title"],
+                        "created_at": e["node"]["createdAt"],
+                        "duration": e["node"]["durationSeconds"],
+                        "views": e["node"]["viewCount"],
+                        "broadcaster": ((e["node"].get("broadcaster") or {}).get("login") or "unknown").lower(),
+                    }
+                    for e in edges
+                    if e.get("node")
+                ]
+        except Exception as exc:
+            last_gql_err = exc
+    if last_gql_err:
+        raise last_gql_err
+    return []
 
 
 def fetch_youtube_today_gta6_clips(limit: int = 20) -> list[dict[str, Any]]:
-    """Fallback cloud scout: query Today's YouTube search for fresh GTA 6 streamer clips (14-65s)."""
-    search_url = "https://www.youtube.com/results?search_query=gta+6+streamer+twitch+clip+funny&sp=EgQIAhAB"
+    """Fallback cloud scout: query Today + <4min YouTube search for fresh GTA 6 clips (14-65s)."""
+    search_url = "https://www.youtube.com/results?search_query=gta+6+clip&sp=EgYIAhABGAE%3D"
     out = subprocess.check_output(
         ["yt-dlp", "--flat-playlist", "--dump-json", "--playlist-end", str(limit), "--no-warnings", search_url],
         text=True,
@@ -875,7 +873,7 @@ def scout_verify_cut_one() -> str | None:
                 ("image/jpeg", sheet_jpg),
                 ("image/jpeg", grid_jpg),
             ]
-            if not whisper_segs and os.environ.get("GEMINI_API_KEY", "").strip() and not os.environ.get("GITHUB_TOKEN", "").strip():
+            if not whisper_segs and os.environ.get("GEMINI_API_KEY", "").strip():
                 media_payload.append(("audio/mp3", mp3_path))
             try:
                 plan = call_ai_json(prompt, media_files=media_payload)
