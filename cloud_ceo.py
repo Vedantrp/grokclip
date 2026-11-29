@@ -42,7 +42,7 @@ CLIPS_DIR = BASE_DIR / "clips"
 REPORTS_DIR = BASE_DIR / "reports"
 
 IST_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.8-flash"
 
 NSFW_BLOCK_RE = re.compile(
     r"\b(boob|boobs|boobies|naked|nude|nudist|gyat|gooner|freaky|sex|porn|onlyfans|bouncing)\b",
@@ -540,7 +540,7 @@ def scout_verify_cut_one() -> str | None:
                     ],
                 )
             except Exception as exc:
-                append_reject(url, cand["broadcaster"], f"Gemini inspect error: {exc}")
+                print(f"Gemini inspect error on {url}: {exc}")
                 continue
 
             if not plan.get("accept"):
