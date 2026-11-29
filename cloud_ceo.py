@@ -83,7 +83,7 @@ def call_gemini_json(
     media_files: list[tuple[str, Path]] | None = None,
     temperature: float = 0.2,
 ) -> dict[str, Any]:
-    """Call Gemini REST API with retry on 429/503 and automatic fallback across available models."""
+    """Call Gemini REST API with retry on 429/503/timeouts and fallback across available models."""
     global _RESOLVED_MODEL
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -102,18 +102,24 @@ def call_gemini_json(
         },
     }
 
-    candidates: list[str] = [_RESOLVED_MODEL or GEMINI_MODEL]
+    candidates: list[str] = []
+    if _RESOLVED_MODEL:
+        candidates.append(_RESOLVED_MODEL)
     try:
         for m in list_gemini_models(api_key):
             if m not in candidates:
                 candidates.append(m)
     except Exception:
         pass
+    if GEMINI_MODEL not in candidates:
+        candidates.append(GEMINI_MODEL)
 
     last_err = "unknown error"
     resp_json: dict[str, Any] | None = None
-    for model_name in candidates[:4]:
-        for wait_s in (3, 8, 0):
+    for idx, model_name in enumerate(candidates[:5]):
+        # Try fast failover (1 attempt on primary if other models exist, 2 attempts otherwise)
+        waits = (0,) if (idx == 0 and len(candidates) > 1) else (2, 0)
+        for wait_s in waits:
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{model_name}:generateContent?key={urllib.parse.quote(api_key)}"
@@ -125,7 +131,7 @@ def call_gemini_json(
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=90) as resp:
+                with urllib.request.urlopen(req, timeout=40) as resp:
                     resp_json = json.loads(resp.read().decode("utf-8"))
                 _RESOLVED_MODEL = model_name
                 break
@@ -141,6 +147,13 @@ def call_gemini_json(
                 if exc.code in (429, 500, 503):
                     break  # Exhausted retries on this model; try fallback model
                 raise RuntimeError(last_err) from None
+            except (TimeoutError, urllib.error.URLError, OSError) as exc:
+                last_err = f"Gemini network/timeout ({model_name}): {exc}"
+                if wait_s > 0:
+                    import time
+                    time.sleep(wait_s)
+                    continue
+                break  # Move to next model on timeout/socket error
         if resp_json is not None:
             break
 
@@ -393,7 +406,11 @@ def fetch_twitch_24h_gta6_clips(limit: int = 30) -> list[dict[str, Any]]:
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-    edges = data[0].get("data", {}).get("game", {}).get("clips", {}).get("edges", [])
+    root = data[0] if isinstance(data, list) and data else {}
+    if root.get("errors"):
+        raise RuntimeError(f"Twitch GQL errors: {root['errors']}")
+    game_obj = (root.get("data") or {}).get("game") or {}
+    edges = (game_obj.get("clips") or {}).get("edges") or []
     return [
         {
             "url": e["node"]["url"],
@@ -401,10 +418,48 @@ def fetch_twitch_24h_gta6_clips(limit: int = 30) -> list[dict[str, Any]]:
             "created_at": e["node"]["createdAt"],
             "duration": e["node"]["durationSeconds"],
             "views": e["node"]["viewCount"],
-            "broadcaster": e["node"]["broadcaster"]["login"],
+            "broadcaster": ((e["node"].get("broadcaster") or {}).get("login") or "unknown").lower(),
         }
         for e in edges
+        if e.get("node")
     ]
+
+
+def fetch_youtube_today_gta6_clips(limit: int = 20) -> list[dict[str, Any]]:
+    """Fallback cloud scout: query Today's YouTube search for fresh GTA 6 streamer clips (14-65s)."""
+    search_url = "https://www.youtube.com/results?search_query=gta+6+streamer+twitch+clip+funny&sp=EgQIAhAB"
+    out = subprocess.check_output(
+        ["yt-dlp", "--flat-playlist", "--dump-json", "--playlist-end", str(limit), "--no-warnings", search_url],
+        text=True,
+        timeout=45,
+    )
+    today_iso = dt.datetime.now(dt.timezone.utc).isoformat()
+    results: list[dict[str, Any]] = []
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        vid = item.get("id") or ""
+        url = item.get("webpage_url") or item.get("url") or (f"https://www.youtube.com/watch?v={vid}" if vid else "")
+        dur = float(item.get("duration") or 0)
+        if not url or "/shorts/" in url or dur < 14 or dur > 65:
+            continue
+        uploader = re.sub(r"[^a-zA-Z0-9_]", "", item.get("channel") or item.get("uploader") or "streamer").lower() or "streamer"
+        results.append(
+            {
+                "url": url,
+                "title": item.get("title") or "GTA 6 Streamer Clip",
+                "created_at": today_iso,
+                "duration": dur,
+                "views": int(item.get("view_count") or 0),
+                "broadcaster": uploader,
+            }
+        )
+    return results
 
 
 def already_seen_sources() -> set[str]:
@@ -413,6 +468,7 @@ def already_seen_sources() -> set[str]:
         if p.exists():
             txt = p.read_text(encoding="utf-8")
             seen.update(re.findall(r"https://www\.twitch\.tv/\S+/clip/[^\s\)`\"']+", txt))
+            seen.update(re.findall(r"https://www\.youtube\.com/watch\?v=[^\s\)`\"']+", txt))
     return seen
 
 
@@ -478,7 +534,9 @@ def append_approved_log(
 def scout_verify_cut_one() -> str | None:
     """Steps 4-7: Scout fresh clips, verify with Gemini Vision, cut with clip.py, QA, queue."""
     if not os.environ.get("GEMINI_API_KEY", "").strip():
-        print("GEMINI_API_KEY not set — skipping cloud AI scout/cut.")
+        msg = "GEMINI_API_KEY not set — skipping cloud AI scout/cut."
+        print(msg)
+        RUN_NOTES.append(msg)
         return None
 
     queue = fp.load_json(APPROVED_QUEUE_PATH, [])
@@ -487,21 +545,40 @@ def scout_verify_cut_one() -> str | None:
         1 for q in queue if fp.parse_iso_dt(q["scheduled_time_ist"]) > now_utc
     )
     if pending_count >= 4:
-        print(f"Queue already has {pending_count} upcoming clips (>=2 days buffer) — skipping scout.")
+        msg = f"Queue buffer full ({pending_count} upcoming clips) — skipping scout."
+        print(msg)
+        RUN_NOTES.append(msg)
         return None
 
     slot_ist = next_open_slot_ist(queue)
     if not slot_ist:
-        print("All 05:00/18:00 IST slots in next 2 days are filled.")
+        msg = "All 05:00/18:00 IST slots in next 2 days are filled."
+        print(msg)
+        RUN_NOTES.append(msg)
         return None
 
+    candidates: list[dict[str, Any]] = []
     try:
         candidates = fetch_twitch_24h_gta6_clips(limit=30)
     except Exception as exc:
-        print(f"Twitch scout failed: {exc}")
-        return None
+        msg = f"Twitch scout failed: {exc}"
+        print(msg)
+        RUN_NOTES.append(msg)
 
     seen = already_seen_sources()
+    eligible_count = sum(
+        1 for c in candidates if c["url"] not in seen and 14 <= float(c.get("duration") or 0) <= 65
+    )
+    if eligible_count == 0:
+        RUN_NOTES.append(f"Twitch had 0 eligible unseen 14-65s clips (raw={len(candidates)}); trying YT Today fallback")
+        try:
+            candidates = fetch_youtube_today_gta6_clips(limit=20)
+        except Exception as exc:
+            msg = f"YT Today fallback failed: {exc}"
+            print(msg)
+            RUN_NOTES.append(msg)
+            return None
+
     with tempfile.TemporaryDirectory(prefix="cloud_scout_") as tmp:
         tmp_dir = Path(tmp)
         checked = 0
@@ -720,6 +797,8 @@ def scout_verify_cut_one() -> str | None:
             APPROVED_QUEUE_PATH.write_text(json.dumps(queue, indent=2), encoding="utf-8")
             append_approved_log(post_id, slot_ist, cand, plan, f"proof_frames/{post_id}_proof.png")
             return f"{post_id} queued for {slot_ist}"
+
+        RUN_NOTES.append(f"Scout checked {checked} of {len(candidates)} candidates; 0 approved")
 
     return None
 
