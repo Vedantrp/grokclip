@@ -625,12 +625,28 @@ def scout_verify_cut_one() -> str | None:
             spec["src"] = f"source_{post_id}.mp4"
             spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
 
+            caption_hook = (plan.get("caption_hook") or "gta 6 chaos hits different").strip().replace("\u2014", "-").rstrip("?").strip()
+            yt_title = (plan.get("yt_title") or "GTA 6 funny moment").strip().replace("\u2014", "-")[:95]
+            ig_first_comment = (plan.get("ig_first_comment") or "Who in your squad does this?").strip().replace("\u2014", "-")
             full_caption = (
-                f"{plan['caption_hook'].strip()}\n"
+                f"{caption_hook}\n"
                 f"Credit: @{cand['broadcaster']} (Twitch)\n"
                 f"#gta6 #{cand['broadcaster']} #vicecity #gaming #funnymoments"
             )
+            try:
+                fp.validate_text_rules(full_caption, yt_title, ig_first_comment, ["instagram", "youtube"])
+            except Exception as exc:
+                append_reject(url, cand["broadcaster"], f"caption/title linter failed: {exc}")
+                (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
+                shutil.rmtree(qa_dir, ignore_errors=True)
+                spec_path.unlink(missing_ok=True)
+                srt_path.unlink(missing_ok=True)
+                proof_path.unlink(missing_ok=True)
+                continue
+
             plan["caption"] = full_caption
+            plan["yt_title"] = yt_title
+            plan["ig_first_comment"] = ig_first_comment
             queue.append(
                 {
                     "post_id": post_id,
@@ -638,9 +654,9 @@ def scout_verify_cut_one() -> str | None:
                     "video": f"clips/{post_id}.mp4",
                     "platforms": ["instagram", "youtube"],
                     "scheduled_time_ist": slot_ist,
-                    "yt_title": plan["yt_title"][:95],
+                    "yt_title": yt_title,
                     "caption": full_caption,
-                    "ig_first_comment": plan.get("ig_first_comment", ""),
+                    "ig_first_comment": ig_first_comment,
                 }
             )
             APPROVED_QUEUE_PATH.write_text(json.dumps(queue, indent=2), encoding="utf-8")
