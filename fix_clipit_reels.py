@@ -333,24 +333,37 @@ def auto_fix_clip(
     d_wm.text((10, 10), "VICE6CLIPS.GAMING", font=f_wm, fill=(255, 255, 255, int(255 * 0.18)))
     im_wm.save(wm_png)
 
+    # Determine timing & duration
+    keep_ranges = spec_data.get("keep") or []
+    if start_sec is not None:
+        ss_start = start_sec
+        eff_duration = duration_max if (duration_max and duration_max > 0) else 15.0
+    elif use_clean_raw and keep_ranges:
+        # Full viral cut from keep range (skips loading/menu screens)
+        ss_start = float(keep_ranges[0][0])
+        raw_dur = float(keep_ranges[-1][1]) - ss_start
+        eff_duration = min(duration_max, raw_dur) if (duration_max and duration_max > 0) else raw_dur
+    else:
+        ss_start = 0.0
+        probe_out = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(source_file)],
+            text=True,
+        ).strip()
+        total_src_dur = float(probe_out) if probe_out else 15.0
+        eff_duration = min(duration_max, total_src_dur) if (duration_max and duration_max > 0) else total_src_dur
+
+    # Reveal / audio ducking moment
+    if reveal_moment_sec is None or reveal_moment_sec <= 0:
+        teaser_start = float(spec_data.get("teaser", {}).get("start", 0))
+        rev_sec = max(2.5, teaser_start - ss_start) if teaser_start > ss_start else eff_duration * 0.6
+    else:
+        rev_sec = reveal_moment_sec
+
     # Audio handling
     audio_track = find_trending_audio(trending_audio_path)
     if not audio_track:
         audio_track = tmp_dir / "fallback_phonk.wav"
-        synthesize_fallback_beat(audio_track, duration=duration_max + 1.0)
-
-    # Timing: target the peak punchline
-    if start_sec is not None:
-        ss_start = start_sec
-    elif use_clean_raw:
-        # Auto-align with teaser/payoff
-        teaser_start = float(spec_data.get("teaser", {}).get("start", 0))
-        if teaser_start > 0:
-            ss_start = max(0.0, teaser_start - 3.0)
-        else:
-            ss_start = 13.0
-    else:
-        ss_start = 0.0
+        synthesize_fallback_beat(audio_track, duration=eff_duration + 1.0)
 
     # Output video file
     out_name = f"VICE6_D{day_num}_video{video_num}_{slot_label}_fixed"
@@ -358,9 +371,28 @@ def auto_fix_clip(
     cover_jpg = out_dir / f"{out_name}_cover.jpg"
     caption_txt = out_dir / f"{out_name}_caption.txt"
 
+    # Facecam & Gameplay extraction
+    # If source is already a 1080x1920 split-screen clip (like clips/GTA-002.mp4)
+    # top 0..580 is facecam, bottom 740..1920 is gameplay
+    is_prerendered_split = (not use_clean_raw) and ("GTA-" in input_path.name)
+    if is_prerendered_split:
+        cw, ch, cx, cy = 1080, 560, 0, 10
+        gw, gh, gx, gy = 1080, 1180, 0, 740
+        pip_w = 238
+        pip_h = 134
+    else:
+        cam_box = spec_data.get("facecam") or ([10, 56, 282, 174] if use_clean_raw else [0, 0, 1080, 560])
+        cx, cy, cw, ch = cam_box[:4]
+        game_box = spec_data.get("game") or ([305, 100, 820, 620] if use_clean_raw else [0, 740, 1080, 1180])
+        gx, gy, gw, gh = game_box[:4]
+        pip_w = 238
+        pip_h = max(100, int(round(pip_w * (ch / cw)))) & ~1
+
+    mask_png, border_png = create_facecam_mask_and_border(pip_w, pip_h, pip_radius, pip_border, tmp_dir)
+
     filter_complex = [
         # --- GAMEPLAY FULLSCREEN 100% (Ambient 9:16 Canvas + Centered Gameplay) ---
-        f"[0:v]trim=start={ss_start}:duration={duration_max},setpts=PTS-STARTPTS[v_src]",
+        f"[0:v]trim=start={ss_start}:duration={eff_duration},setpts=PTS-STARTPTS[v_src]",
         f"[v_src]split=2[v_raw_bg][v_raw_fg]",
         # Ambient blurred full-bleed background:
         "[v_raw_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[bg_blur]",
@@ -376,19 +408,19 @@ def auto_fix_clip(
         f"[v_with_cam][2:v]overlay=W-w-45:H-h-180[v_cam_bordered]",
 
         # --- TEXT OVERLAYS ---
-        # Hook 1 at 0.0s - 2.0s:
-        "[v_cam_bordered][3:v]overlay=0:220:enable='between(t,0,2.0)'[v_hook1]",
-        # Hook 2 at 2.0s - 4.5s with pulse effect:
-        "[v_hook1][4:v]overlay=0:240:enable='between(t,2.0,4.5)'[v_hook2]",
+        # Hook 1 at 0.0s - 2.5s:
+        "[v_cam_bordered][3:v]overlay=0:220:enable='between(t,0,2.5)'[v_hook1]",
+        # Hook 2 at 2.5s - 5.5s with pulse effect:
+        "[v_hook1][4:v]overlay=0:240:enable='between(t,2.5,5.5)'[v_hook2]",
         # Watermark top-right in Montserrat SemiBold (18% opacity, 14px):
         "[v_hook2][5:v]overlay=W-w-35:80[v_out]",
 
         # --- AUDIO FIX & AUTO-DUCKING ---
         # Streamer audio muted to 15%:
-        f"[0:a]atrim=start={ss_start}:duration={duration_max},asetpts=PTS-STARTPTS,volume=0.15[a_stream]",
+        f"[0:a]atrim=start={ss_start}:duration={eff_duration},asetpts=PTS-STARTPTS,volume=0.15[a_stream]",
         # Trending audio at 85%, auto-ducking to 25% around reveal moment:
-        f"[6:a]atrim=0:{duration_max},asetpts=PTS-STARTPTS,"
-        f"volume='if(between(t,{reveal_moment_sec},{reveal_moment_sec + 2.0}),0.25,0.85)':eval=frame[a_trend]",
+        f"[6:a]atrim=0:{eff_duration},asetpts=PTS-STARTPTS,"
+        f"volume='if(between(t,{rev_sec:.2f},{rev_sec + 2.5:.2f}),0.25,0.85)':eval=frame[a_trend]",
         # Amix audio:
         "[a_stream][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
     ]
@@ -415,7 +447,7 @@ def auto_fix_clip(
         "-r", "30",
         "-c:a", "aac",
         "-b:a", "192k",
-        "-t", f"{duration_max:.2f}",
+        "-t", f"{eff_duration:.2f}",
         str(out_mp4),
     ]
 
@@ -470,12 +502,14 @@ def main() -> None:
     parser.add_argument("--hook1", default=None, help="Frame-1 Hook text (Anton Bold).")
     parser.add_argument("--hook2", default="WAIT FOR IT...", help="Pulse Hook text (Yellow).")
     parser.add_argument("--start", type=float, default=None, help="Start timestamp in source video.")
-    parser.add_argument("--duration", type=float, default=8.0, help="Max clip duration in seconds (strictly <= 8s).")
-    parser.add_argument("--reveal-at", type=float, default=4.8, help="Audio ducking timestamp in output seconds.")
+    parser.add_argument("--duration", type=float, default=None, help="Max clip duration in seconds (omit or pass 0 for full duration).")
+    parser.add_argument("--reveal-at", type=float, default=8.8, help="Audio ducking timestamp in output seconds.")
     parser.add_argument("--caption", default=None, help="Custom caption string.")
     args = parser.parse_args()
 
-    print(f"🎬 Fixing GTA 6 Reel for @vice6clips.gaming (Day {args.day} Video {args.video_num} {args.slot})...")
+    dur = None if (args.duration is None or args.duration <= 0) else args.duration
+
+    print(f"🎬 Fixing GTA 6 Reel for @vice6clips.gaming (Day {args.day} Video {args.video_num} {args.slot}, Full Length={dur is None})...")
     res = auto_fix_clip(
         input_path=args.input,
         day_num=args.day,
@@ -485,7 +519,7 @@ def main() -> None:
         trending_audio_path=args.audio,
         custom_hook1=args.hook1,
         custom_hook2=args.hook2,
-        duration_max=args.duration,
+        duration_max=dur,
         start_sec=args.start,
         reveal_moment_sec=args.reveal_at,
         custom_caption=args.caption,
