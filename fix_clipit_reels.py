@@ -46,7 +46,6 @@ from PIL import Image, ImageDraw, ImageFont
 BASE_DIR = Path(__file__).resolve().parent
 FONTS_DIR = BASE_DIR / "assets" / "fonts"
 AUDIO_DIR = BASE_DIR / "assets" / "audio"
-SFX_DIR = BASE_DIR / "assets" / "sfx"
 DEFAULT_OUT_DIR = BASE_DIR / "clips" / "fixed"
 
 
@@ -451,13 +450,7 @@ def auto_fix_clip(
         hook2_enable = "between(t,2.5,5.5)"
         flip_time = main_dur * 0.65
 
-    # SFX timing & paths
-    screech_delay_ms = max(0, int(round((flip_time - 0.5) * 1000)))
-    crash_delay_ms = max(0, int(round((flip_time + 0.2) * 1000)))
-    screech_sfx = SFX_DIR / "tire_screech.wav"
-    crash_sfx = SFX_DIR / "car_crash.wav"
-
-    # Text overlays & 4-Track Audio mixing (Game 40%, Phonk 20%, Tire Screech, Crash SFX)
+    # Text overlays & 2-Track Audio mixing (Game 40% + Trending Phonk 20%, No SFX)
     filter_complex.extend([
         # Hook 1 over the main part (teaser):
         f"[{v_base}][3:v]overlay=0:220:enable='{hook1_enable}'[v_hook1]",
@@ -468,14 +461,8 @@ def auto_fix_clip(
         # Trending phonk instrumental at 20% volume (auto-ducks to 10% at flip moment):
         f"[6:a]atrim=0:{total_out_dur:.3f},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
         f"volume='if(between(t,{flip_time - 0.5:.2f},{flip_time + 2.5:.2f}),0.10,0.20)':eval=frame[a_trend]",
-        # SFX: Tire screech
-        f"[7:a]atrim=0:1.5,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-        f"adelay={screech_delay_ms}:all=1,volume=0.85[a_screech]",
-        # SFX: Car crash
-        f"[8:a]atrim=0:2.0,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-        f"adelay={crash_delay_ms}:all=1,volume=0.90[a_crash]",
         # Final audio mix:
-        "[a_stream][a_trend][a_screech][a_crash]amix=inputs=4:duration=first:dropout_transition=2:normalize=0[a_out]"
+        "[a_stream][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
     ])
 
     filter_script = tmp_dir / "filter_script.txt"
@@ -490,8 +477,6 @@ def auto_fix_clip(
         "-i", str(hook2_png),
         "-i", str(wm_png),
         "-i", str(audio_track),
-        "-i", str(screech_sfx),
-        "-i", str(crash_sfx),
         "-filter_complex_script", str(filter_script),
         "-map", "[v_out]",
         "-map", "[a_out]",

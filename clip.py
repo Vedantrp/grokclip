@@ -38,7 +38,6 @@ GAME_H = OUT_H - FACECAM_H  # 1280
 
 FONTS_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
 AUDIO_DIR = Path(__file__).resolve().parent / "assets" / "audio"
-SFX_DIR = Path(__file__).resolve().parent / "assets" / "sfx"
 
 
 def _ensure_font(font_filename: str, fallback_candidates: list[Path]) -> Path:
@@ -887,53 +886,18 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
                     fc.append(f"[{v_cur}]ass='{escape_ff_path(ass_path)}'[v_sub]")
                     v_cur = "v_sub"
 
-        # 6. Trending audio backing track (20% under) & SFX at flip moment
+        # 6. Trending audio backing track (20% under) & auto-ducking (no SFX)
         trending_audio = _find_or_synthesize_trending_audio(tmp_dir, total_dur + 1.0)
         trend_idx = len(extra_inputs) + 1
         extra_inputs.append(trending_audio)
 
-        screech_sfx = SFX_DIR / "tire_screech.wav"
-        screech_idx = len(extra_inputs) + 1
-        extra_inputs.append(screech_sfx)
-
-        crash_sfx = SFX_DIR / "car_crash.wav"
-        crash_idx = len(extra_inputs) + 1
-        extra_inputs.append(crash_sfx)
-
-        # Calculate exact flip moment in output timeline
-        flip_time = None
-        if teaser:
-            ts0 = float(teaser["start"])
-            mapped = map_source_interval(ts0, ts0 + 0.1, pieces, include_teaser=False)
-            if mapped:
-                flip_time = mapped[0][0]
-        if flip_time is None:
-            flip_time = (t_flash or 0.0) + (total_dur - (t_flash or 0.0)) * 0.65
-
-        screech_delay_ms = max(0, int(round((flip_time - 0.5) * 1000)))
-        crash_delay_ms = max(0, int(round((flip_time + 0.2) * 1000)))
-
-        # Trending phonk at 20% volume (auto-ducks to 10% during the flip moment)
+        duck_start = (t_flash or 0.0) + (total_dur - (t_flash or 0.0)) * 0.65
         fc.append(
             f"[{trend_idx}:a]atrim=0:{total_dur:.3f},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-            f"volume='if(between(t,{flip_time - 0.5:.2f},{flip_time + 2.5:.2f}),0.10,0.20)':eval=frame[a_trend]"
+            f"volume='if(between(t,{duck_start:.2f},{duck_start + 2.5:.2f}),0.10,0.20)':eval=frame[a_trend]"
         )
-
-        # SFX: Tire screech leading into the flip
         fc.append(
-            f"[{screech_idx}:a]atrim=0:1.5,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-            f"adelay={screech_delay_ms}:all=1,volume=0.85[a_screech]"
-        )
-
-        # SFX: Car crash impact at flip collision
-        fc.append(
-            f"[{crash_idx}:a]atrim=0:2.0,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-            f"adelay={crash_delay_ms}:all=1,volume=0.90[a_crash]"
-        )
-
-        # 4-track mix: Game sound (40%) + Phonk (20%) + Screech SFX + Crash SFX
-        fc.append(
-            f"[{a_cur}][a_trend][a_screech][a_crash]amix=inputs=4:duration=first:dropout_transition=2:normalize=0[a_out]"
+            f"[{a_cur}][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
         )
 
         # 7. Final formatting + render
