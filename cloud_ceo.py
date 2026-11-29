@@ -79,6 +79,62 @@ def _clamp_box(box: list[Any], src_w: int, src_h: int) -> list[int]:
     return [x, y, w, h]
 
 
+def build_numbered_grid_image(raw_mp4: Path, ts: float, out_jpg: Path, src_w: int, src_h: int) -> None:
+    """Render a native-resolution coordinate grid with readable X/Y pixel labels scaled to <=960px."""
+    raw_png = out_jpg.with_suffix(".raw.png")
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-ss", f"{ts:.2f}", "-i", str(raw_mp4), "-frames:v", "1", str(raw_png)],
+        check=True,
+    )
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        im = Image.open(raw_png).convert("RGB")
+        draw = ImageDraw.Draw(im)
+        font_sz = max(18, src_w // 64)
+        font = None
+        for fp_try in (
+            "C:/Windows/Fonts/arialbd.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        ):
+            if Path(fp_try).exists():
+                font = ImageFont.truetype(fp_try, font_sz)
+                break
+        if font is None:
+            font = ImageFont.load_default()
+
+        minor = 100
+        major = 200 if src_w > 960 else 100
+        for gx in range(0, src_w, minor):
+            is_maj = gx % major == 0
+            draw.line([(gx, 0), (gx, src_h)], fill=(255, 255, 0) if is_maj else (0, 220, 255), width=3 if is_maj else 1)
+            if is_maj and gx > 0:
+                lbl = str(gx)
+                draw.rectangle([gx + 2, 2, gx + len(lbl) * (font_sz // 2 + 4) + 10, font_sz + 10], fill=(0, 0, 0))
+                draw.text((gx + 6, 4), lbl, fill=(255, 255, 255), font=font)
+        for gy in range(0, src_h, minor):
+            is_maj = gy % major == 0
+            draw.line([(0, gy), (src_w, gy)], fill=(255, 255, 0) if is_maj else (0, 220, 255), width=3 if is_maj else 1)
+            if is_maj and gy > 0:
+                lbl = str(gy)
+                draw.rectangle([2, gy + 2, len(lbl) * (font_sz // 2 + 4) + 12, gy + font_sz + 10], fill=(0, 0, 0))
+                draw.text((6, gy + 4), lbl, fill=(255, 255, 255), font=font)
+
+        if src_w > 960:
+            im = im.resize((960, max(2, int(round(src_h * 960 / src_w)) & ~1)), Image.Resampling.LANCZOS)
+        im.save(out_jpg, format="JPEG", quality=85)
+    except Exception:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error", "-i", str(raw_png),
+                "-vf", "drawgrid=width=100:height=100:thickness=2:color=yellow@0.7,scale='min(960,iw)':-2",
+                "-q:v", "5", str(out_jpg),
+            ],
+            check=True,
+        )
+    finally:
+        raw_png.unlink(missing_ok=True)
+
+
 def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
     """Transcribe speech locally with faster-whisper (tiny.en CPU, $0) via 16kHz PCM pipe."""
     global _WHISPER_MODEL, _WHISPER_FAILED
@@ -858,19 +914,18 @@ def scout_verify_cut_one() -> str | None:
             grid_jpg = tmp_dir / f"grid_{checked}.jpg"
             mp3_path = tmp_dir / f"audio_{checked}.mp3"
 
+            res_out = subprocess.check_output(
+                ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(raw_mp4)],
+                text=True,
+            ).strip()
+            src_w, src_h = [int(x) for x in res_out.split(",")]
+
             clip_mod.make_contact_sheet(raw_mp4, sheet_png, interval=2.0, cols=4)
             subprocess.run(
                 ["ffmpeg", "-y", "-v", "error", "-i", str(sheet_png), "-vf", "scale='min(960,iw)':-2", "-q:v", "5", str(sheet_jpg)],
                 check=True,
             )
-            subprocess.run(
-                [
-                    "ffmpeg", "-y", "-v", "error", "-ss", f"{v_dur * 0.6:.2f}", "-i", str(raw_mp4),
-                    "-vf", "drawgrid=width=100:height=100:thickness=2:color=yellow@0.7,scale='min(960,iw)':-2",
-                    "-q:v", "5", "-frames:v", "1", str(grid_jpg),
-                ],
-                check=True,
-            )
+            build_numbered_grid_image(raw_mp4, v_dur * 0.6, grid_jpg, src_w, src_h)
             subprocess.run(
                 ["ffmpeg", "-y", "-v", "error", "-i", str(raw_mp4), "-vn", "-acodec", "libmp3lame", "-q:a", "4", str(mp3_path)],
                 check=True,
@@ -886,24 +941,19 @@ def scout_verify_cut_one() -> str | None:
                 f"[{s['start']:.2f}-{s['end']:.2f}] {s['text']}" for s in whisper_segs
             ) or "(no speech detected or ASR skipped)"
 
-            # Inspect source video resolution
-            res_out = subprocess.check_output(
-                ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(raw_mp4)],
-                text=True,
-            ).strip()
-            src_w, src_h = [int(x) for x in res_out.split(",")]
-
             prompt = (
                 f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip by @{cand['broadcaster']} ('{title}') "
                 "for a GTA 6 funny-moments faceless page.\n"
                 f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
-                "Note: the yellow grid frame marks 100px blocks in the original source pixel space "
-                f"({src_w}x{src_h}). Output facecam & game boxes in native {src_w}x{src_h} coordinates.\n"
-                "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V), no real facecam reaction "
-                "(VTuber/tiny/missing cam), sexual/NSFW, animal harm, slurs, story spoiler, pre-edited vertical, "
+                f"CRITICAL COORDINATE GUIDE ({src_w}x{src_h}): The grid image shows bold yellow major lines (200px apart) "
+                "with white-on-black pixel numbers printed across the top (X) and left edge (Y), plus cyan 100px midlines.\n"
+                "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V), no clearly visible human facecam reaction "
+                "(VTuber/tiny/missing/ambiguous face), sexual/NSFW, animal harm, slurs, story spoiler, pre-edited vertical, "
                 "or not genuinely funny/send-worthy.\n"
                 "If ACCEPTED, design a 12-16s payoff-first edit in source seconds:\n"
-                "- facecam [x,y,w,h] tightly inside webcam border; game [x,y,w,h] excluding facecam/chat/captions\n"
+                "- facecam [x,y,w,h]: read the printed X/Y numbers carefully! Must center the streamer's FULL HEAD (eyes, nose, mouth, forehead) "
+                "with wide ~1.8:1 aspect ratio (w ≈ 1.8*h) so the 1080x576 top panel never slices off their head or grabs the minimap/shoulder.\n"
+                "- game [x,y,w,h]: main gameplay region excluding facecam/minimap-overlap/chat/captions\n"
                 "- teaser {start,end} (2-3.5s from payoff/end), teaser_text (ALL CAPS, no emoji, includes GTA 6/Lucia/Jason)\n"
                 "- keep [[start,end], ...] (aim 8+ s before payoff returns)\n"
                 "- 1 freeze {at,duration,text} OR slowmo {start,end,speed} + optional punchlines (no emoji in burned text)\n"
@@ -1039,11 +1089,14 @@ def scout_verify_cut_one() -> str | None:
             try:
                 qa_res = call_ai_json(
                     f"This side-by-side image shows 3 QA frames (hook | payoff | end) rendered by our pipeline for @{cand['broadcaster']}. "
-                    f"OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
+                    "STEP 1 (FACECAM CHECK): Look ONLY at the TOP 30% panel of each frame. Is a clearly visible human streamer FACE "
+                    "(eyes, nose, mouth, full head NOT cut off — NOT a game minimap/UI/shoulder/gameplay wall) centered in that top panel? "
+                    "Set has_clear_face=false immediately if NOT! "
+                    f"STEP 2 (LAYOUT CHECK): OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
                     "and bottom-center white/yellow dialogue subtitles ARE EXPECTED — do NOT fail for them! "
                     "Fail ONLY if text overlaps the streamer's face inside the top facecam, if an uncropped ORIGINAL third-party "
-                    "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the crop looks broken. "
-                    "Return JSON: {\"pass\": bool, \"reason\": \"...\"}.",
+                    "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the bottom game crop looks broken. "
+                    "Return JSON: {\"has_clear_face\": bool, \"pass\": bool, \"reason\": \"...\"}.",
                     media_files=qa_imgs,
                 )
             except Exception as exc:
@@ -1056,8 +1109,8 @@ def scout_verify_cut_one() -> str | None:
                 srt_path.unlink(missing_ok=True)
                 proof_path.unlink(missing_ok=True)
                 continue
-            if not qa_res.get("pass"):
-                append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason')}")
+            if not (qa_res.get("has_clear_face") and qa_res.get("pass")):
+                append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason') or 'facecam missing/cropped'}")
                 (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
                 shutil.rmtree(qa_dir, ignore_errors=True)
                 spec_path.unlink(missing_ok=True)

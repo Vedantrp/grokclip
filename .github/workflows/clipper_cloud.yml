@@ -28,7 +28,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          pip install --quiet yt-dlp faster-whisper "av<19"
+          pip install --quiet yt-dlp faster-whisper "av<19" pillow
 
       - name: Run 2-hour Cloud CEO loop
         env:

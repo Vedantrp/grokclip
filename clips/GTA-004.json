@@ -4,16 +4,16 @@
   "credit": "@ohnepixel (Twitch)",
   "layout": "stack",
   "facecam": [
-    0,
-    1150,
-    450,
-    290
+    240,
+    900,
+    820,
+    440
   ],
   "game": [
+    780,
     0,
-    0,
-    2560,
-    1150
+    1200,
+    1440
   ],
   "teaser": {
     "start": 32.46,
