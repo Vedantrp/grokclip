@@ -70,24 +70,34 @@ def _extract_json_obj(text: str) -> dict[str, Any]:
 
 
 def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
-    """Transcribe speech locally with faster-whisper (tiny.en CPU, $0) for exact SRT timings."""
+    """Transcribe speech locally with faster-whisper (tiny.en CPU, $0) via 16kHz PCM pipe."""
     global _WHISPER_MODEL, _WHISPER_FAILED
-    if not _WHISPER_FAILED:
+    if _WHISPER_FAILED:
+        return []
+    try:
+        if _WHISPER_MODEL is None:
+            from faster_whisper import WhisperModel
+            _WHISPER_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
         try:
-            if _WHISPER_MODEL is None:
-                from faster_whisper import WhisperModel
-                _WHISPER_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
-            segs, _ = _WHISPER_MODEL.transcribe(str(audio_path), vad_filter=True)
-            out = []
-            for s in segs:
-                txt = (s.text or "").strip()
-                if txt:
-                    out.append({"start": round(float(s.start), 2), "end": round(float(s.end), 2), "text": txt})
-            return out
-        except Exception as exc:
-            _WHISPER_FAILED = True
-            RUN_NOTES.append(f"faster-whisper unavailable ({exc}); skipping local ASR")
-    return []
+            import numpy as np
+            pcm = subprocess.check_output(
+                ["ffmpeg", "-y", "-v", "error", "-i", str(audio_path), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "pipe:1"],
+                timeout=20,
+            )
+            audio_input: Any = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        except Exception:
+            audio_input = str(audio_path)
+        segs, _ = _WHISPER_MODEL.transcribe(audio_input, vad_filter=True)
+        out = []
+        for s in segs:
+            txt = (s.text or "").strip()
+            if txt:
+                out.append({"start": round(float(s.start), 2), "end": round(float(s.end), 2), "text": txt})
+        return out
+    except Exception as exc:
+        _WHISPER_FAILED = True
+        RUN_NOTES.append(f"faster-whisper unavailable ({exc}); skipping local ASR")
+        return []
 
 
 def call_openai_compat_json(
@@ -98,6 +108,7 @@ def call_openai_compat_json(
     prompt: str,
     media_files: list[tuple[str, Path]] | None = None,
     temperature: float = 0.2,
+    extra_headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Call an OpenAI-compatible chat/completions endpoint (GitHub Models or Groq) with model fallback."""
     global _RESOLVED_MODEL
@@ -109,7 +120,15 @@ def call_openai_compat_json(
         img_parts.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}", "detail": "auto"}})
 
     content: Any = [{"type": "text", "text": prompt}, *img_parts] if img_parts else prompt
-    last_err = f"{provider_tag}: no models attempted"
+    model_errs: list[str] = []
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+        "User-Agent": "clipper-cloud-ceo/1.0",
+    }
+    if extra_headers:
+        headers.update(extra_headers)
+
     for model_name in models:
         payload: dict[str, Any] = {
             "model": model_name,
@@ -123,16 +142,16 @@ def call_openai_compat_json(
             req = urllib.request.Request(
                 endpoint_url,
                 data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {api_key}",
-                    "User-Agent": "clipper-cloud-ceo/1.0",
-                },
+                headers=headers,
                 method="POST",
             )
+            raw_body = ""
+            resp_status = 0
             try:
                 with urllib.request.urlopen(req, timeout=35) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
+                    resp_status = getattr(resp, "status", 200)
+                    raw_body = resp.read().decode("utf-8", errors="replace")
+                data = json.loads(raw_body)
                 msg = (data.get("choices") or [{}])[0].get("message") or {}
                 raw_txt = msg.get("content") or ""
                 parsed = _extract_json_obj(raw_txt)
@@ -140,14 +159,16 @@ def call_openai_compat_json(
                 return parsed
             except urllib.error.HTTPError as exc:
                 err_txt = exc.read().decode("utf-8", errors="replace")
-                last_err = f"{provider_tag} HTTP {exc.code} ({model_name}): {err_txt[:260]}"
+                model_errs.append(f"{provider_tag} HTTP {exc.code} ({model_name}): {err_txt[:180]}")
                 if exc.code == 400 and "response_format" in err_txt and not strip_rf:
                     continue
                 break
             except (TimeoutError, urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
-                last_err = f"{provider_tag} error ({model_name}): {exc}"
+                model_errs.append(
+                    f"{provider_tag} error ({model_name}, status={resp_status}, body={raw_body[:120]!r}): {exc}"
+                )
                 break
-    raise RuntimeError(last_err)
+    raise RuntimeError("; ".join(model_errs) if model_errs else f"{provider_tag}: no models attempted")
 
 
 def call_ai_json(
@@ -166,6 +187,22 @@ def call_ai_json(
                 "https://models.github.ai/inference/chat/completions",
                 gh_tok,
                 ["openai/gpt-4o-mini", "openai/gpt-4.1-mini"],
+                prompt,
+                media_files=media_files,
+                temperature=temperature,
+                extra_headers={
+                    "Accept": "application/vnd.github+json",
+                    "X-GitHub-Api-Version": "2022-11-28",
+                },
+            )
+        except Exception as exc:
+            errors.append(str(exc))
+        try:
+            return call_openai_compat_json(
+                "gh-azure",
+                "https://models.inference.ai.azure.com/chat/completions",
+                gh_tok,
+                ["gpt-4o-mini", "gpt-4o"],
                 prompt,
                 media_files=media_files,
                 temperature=temperature,
