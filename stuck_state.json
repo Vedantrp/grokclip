@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-11-29T04:28:20.330754+00:00",
+  "checked_at_utc": "2026-11-29T04:33:56.570113+00:00",
   "platforms": {
     "instagram": {
       "total_evaluated": 0,
@@ -17,7 +17,7 @@
         {
           "post_id": "GTA-001",
           "post_dt_utc": "2026-11-28T23:30:00+00:00",
-          "age_hours": 4.97,
+          "age_hours": 5.07,
           "views": 2,
           "stuck": true
         }
