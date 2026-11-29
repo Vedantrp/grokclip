@@ -43,7 +43,7 @@ from typing import Any
 
 # Hard-coded allowed clip accounts ONLY. Set your exact IDs before --mode api live runs.
 ALLOWED_ACCOUNTS: dict[str, str] = {
-    "instagram": "REPLACE_WITH_IG_USER_ID",
+    "instagram": "17841459104713739",
     "youtube": "UCSeWJyuUrzUh7li4O7Y-ozw",
 }
 
