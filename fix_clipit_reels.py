@@ -400,26 +400,26 @@ def auto_fix_clip(
             # --- 1. TEASER PIECE (Main Part / Climax First) ---
             f"[0:v]trim=start={ts0:.3f}:end={ts1:.3f},setpts=PTS-STARTPTS[vt_raw]",
             "[vt_raw]split=2[vt_bg][vt_fg]",
-            "[vt_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[vt_blur]",
+            "[vt_bg]scale=270:480,boxblur=10:2,scale=1080:1920[vt_blur]",
             f"[vt_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[vt_game]",
             "[vt_blur][vt_game]overlay=(W-w)/2:(H-h)/2[vt_canvas]",
             f"[vt_raw]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[vt_pip_s]",
             f"[vt_pip_s][1:v]alphamerge[vt_pip_r]",
             "[vt_canvas][vt_pip_r]overlay=W-w-45:H-h-180[vt_with_cam]",
             f"[vt_with_cam][2:v]overlay=W-w-45:H-h-180[vt_full]",
-            f"[0:a]atrim=start={ts0:.3f}:end={ts1:.3f},asetpts=PTS-STARTPTS,volume=0.40[at_stream]",
+            f"[0:a]atrim=start={ts0:.3f}:end={ts1:.3f},asetpts=PTS-STARTPTS,volume=1.0[at_stream]",
 
             # --- 2. MAIN SETUP PIECE (Build-up to Final Payoff) ---
             f"[0:v]trim=start={main_start:.3f}:end={main_end:.3f},setpts=PTS-STARTPTS[vm_raw]",
             "[vm_raw]split=2[vm_bg][vm_fg]",
-            "[vm_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[vm_blur]",
+            "[vm_bg]scale=270:480,boxblur=10:2,scale=1080:1920[vm_blur]",
             f"[vm_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[vm_game]",
             "[vm_blur][vm_game]overlay=(W-w)/2:(H-h)/2[vm_canvas]",
             f"[vm_raw]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[vm_pip_s]",
             f"[vm_pip_s][1:v]alphamerge[vm_pip_r]",
             "[vm_canvas][vm_pip_r]overlay=W-w-45:H-h-180[vm_with_cam]",
             f"[vm_with_cam][2:v]overlay=W-w-45:H-h-180[vm_full]",
-            f"[0:a]atrim=start={main_start:.3f}:end={main_end:.3f},asetpts=PTS-STARTPTS,volume=0.40[am_stream]",
+            f"[0:a]atrim=start={main_start:.3f}:end={main_end:.3f},asetpts=PTS-STARTPTS,volume=1.0[am_stream]",
 
             # --- 3. CONCAT TEASER + MAIN ---
             "[vt_full][vm_full]concat=n=2:v=1:a=0[v_cat]",
@@ -436,21 +436,21 @@ def auto_fix_clip(
         filter_complex.extend([
             f"[0:v]trim=start={main_start:.3f}:duration={main_dur:.3f},setpts=PTS-STARTPTS[v_raw]",
             "[v_raw]split=2[v_bg][v_fg]",
-            "[v_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[v_blur]",
+            "[v_bg]scale=270:480,boxblur=10:2,scale=1080:1920[v_blur]",
             f"[v_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[v_game]",
             "[v_blur][v_game]overlay=(W-w)/2:(H-h)/2[v_canvas]",
             f"[v_raw]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[v_pip_s]",
             f"[v_pip_s][1:v]alphamerge[v_pip_r]",
             "[v_canvas][v_pip_r]overlay=W-w-45:H-h-180[v_with_cam]",
             f"[v_with_cam][2:v]overlay=W-w-45:H-h-180[v_base]",
-            f"[0:a]atrim=start={main_start:.3f}:duration={main_dur:.3f},asetpts=PTS-STARTPTS,volume=0.40[a_stream]",
+            f"[0:a]atrim=start={main_start:.3f}:duration={main_dur:.3f},asetpts=PTS-STARTPTS,volume=1.0[a_stream]",
         ])
         v_base = "v_base"
         hook1_enable = "between(t,0,2.5)"
         hook2_enable = "between(t,2.5,5.5)"
         flip_time = main_dur * 0.65
 
-    # Text overlays & 2-Track Audio mixing (Game 40% + Trending Phonk 20%, No SFX)
+    # Text overlays & Pure Original Audio (No Phonk, No Music, No SFX)
     filter_complex.extend([
         # Hook 1 over the main part (teaser):
         f"[{v_base}][3:v]overlay=0:220:enable='{hook1_enable}'[v_hook1]",
@@ -458,11 +458,8 @@ def auto_fix_clip(
         f"[v_hook1][4:v]overlay=0:240:enable='{hook2_enable}'[v_hook2]",
         # Watermark top-right:
         "[v_hook2][5:v]overlay=W-w-35:80[v_out]",
-        # Trending phonk instrumental at 20% volume (auto-ducks to 10% at flip moment):
-        f"[6:a]atrim=0:{total_out_dur:.3f},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-        f"volume='if(between(t,{flip_time - 0.5:.2f},{flip_time + 2.5:.2f}),0.10,0.20)':eval=frame[a_trend]",
-        # Final audio mix:
-        "[a_stream][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
+        # Pure original stream audio:
+        "[a_stream]anull[a_out]"
     ])
 
     filter_script = tmp_dir / "filter_script.txt"
@@ -476,12 +473,13 @@ def auto_fix_clip(
         "-i", str(hook1_png),
         "-i", str(hook2_png),
         "-i", str(wm_png),
-        "-i", str(audio_track),
         "-filter_complex_script", str(filter_script),
         "-map", "[v_out]",
         "-map", "[a_out]",
         "-c:v", "libx264",
-        "-preset", "fast",
+        "-preset", "veryfast",
+        "-threads", "2",
+        "-x264opts", "bframes=2:rc-lookahead=10:sync-lookahead=0",
         "-crf", "18",
         "-pix_fmt", "yuv420p",
         "-r", "30",

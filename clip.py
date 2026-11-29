@@ -622,8 +622,7 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
             f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},split=2[fg_raw][bg_raw]"
         )
         fc.append(
-            f"[bg_raw]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=increase,"
-            f"crop={OUT_W}:{OUT_H},boxblur=24:4,eq=brightness=-0.12,setsar=1[v_bg]"
+            f"[bg_raw]scale=270:480,boxblur=10:2,scale={OUT_W}:{OUT_H},eq=brightness=-0.12,setsar=1[v_bg]"
         )
         fc.append(
             f"[fg_raw]scale={OUT_W}:1080:force_original_aspect_ratio=decrease,setsar=1[v_fg]"
@@ -663,8 +662,8 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
                 "[v_game_canvas]null[v_stack]"
             )
 
-        # Base streamer audio [a_base] (game engine sound at 40%)
-        stream_vol = 0.40
+        # Base streamer audio [a_base] (pure original clip audio)
+        stream_vol = float(spec.get("volume", 1.0))
         if has_audio:
             fc.append(
                 f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={stream_vol:.3f}[a_base]"
@@ -774,7 +773,7 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
         fc.append(f"{''.join(v_segs)}concat=n={n_pieces}:v=1:a=0[v_cat]")
         fc.append(f"{''.join(a_segs)}concat=n={n_pieces}:v=0:a=1[a_cat]")
 
-        # 3. White flash + synthesized whoosh at teaser->main cut
+        # 3. White flash at teaser->main cut
         v_cur = "v_cat"
         a_cur = "a_cat"
         if t_flash is not None:
@@ -785,21 +784,6 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
                 f"enable='between(t,{f0:.3f},{f1:.3f})'[v_flash]"
             )
             v_cur = "v_flash"
-
-            whoosh_delay_ms = max(0, int(round((t_flash - 0.08) * 1000)))
-            fc.append(
-                "anoisesrc=d=0.28:c=pink:r=48000,"
-                "aformat=channel_layouts=stereo,"
-                "bandpass=f=850:width_type=h:w=1400,"
-                "afade=t=in:st=0:d=0.08,"
-                "afade=t=out:st=0.08:d=0.20,"
-                "volume=0.80,"
-                f"adelay={whoosh_delay_ms}|{whoosh_delay_ms}[a_whoosh]"
-            )
-            fc.append(
-                f"[{a_cur}][a_whoosh]amix=inputs=2:duration=first:normalize=0[a_mixed]"
-            )
-            a_cur = "a_mixed"
 
         # 4. Viral Text Overlays (Hook 1 in Anton Bold, Hook 2 "WAIT FOR IT...", Watermark)
         hook1_png = tmp_dir / "hook1.png"
@@ -886,19 +870,8 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
                     fc.append(f"[{v_cur}]ass='{escape_ff_path(ass_path)}'[v_sub]")
                     v_cur = "v_sub"
 
-        # 6. Trending audio backing track (20% under) & auto-ducking (no SFX)
-        trending_audio = _find_or_synthesize_trending_audio(tmp_dir, total_dur + 1.0)
-        trend_idx = len(extra_inputs) + 1
-        extra_inputs.append(trending_audio)
-
-        duck_start = (t_flash or 0.0) + (total_dur - (t_flash or 0.0)) * 0.65
-        fc.append(
-            f"[{trend_idx}:a]atrim=0:{total_dur:.3f},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
-            f"volume='if(between(t,{duck_start:.2f},{duck_start + 2.5:.2f}),0.10,0.20)':eval=frame[a_trend]"
-        )
-        fc.append(
-            f"[{a_cur}][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
-        )
+        # 6. Pure clip audio output (no phonk, no music, no sfx)
+        fc.append(f"[{a_cur}]anull[a_out]")
 
         # 7. Final formatting + render
         fc.append(f"[{v_cur}]fps={FPS},format=yuv420p[v_out]")
@@ -926,7 +899,11 @@ def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: boo
             "-c:v",
             "libx264",
             "-preset",
-            "fast",
+            "veryfast",
+            "-threads",
+            "2",
+            "-x264opts",
+            "bframes=2:rc-lookahead=10:sync-lookahead=0",
             "-crf",
             "18",
             "-pix_fmt",
