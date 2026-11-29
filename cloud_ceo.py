@@ -43,6 +43,8 @@ REPORTS_DIR = BASE_DIR / "reports"
 
 IST_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))
 GEMINI_MODEL = "gemini-3.8-flash"
+_RESOLVED_MODEL: str | None = None
+RUN_NOTES: list[str] = []
 
 NSFW_BLOCK_RE = re.compile(
     r"\b(boob|boobs|boobies|naked|nude|nudist|gyat|gooner|freaky|sex|porn|onlyfans|bouncing)\b",
@@ -54,12 +56,35 @@ SPOILER_BLOCK_RE = re.compile(
 )
 
 
+def discover_gemini_model(api_key: str) -> str:
+    """Query /v1beta/models to pick the newest available Flash model for generateContent."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={urllib.parse.quote(api_key)}"
+    with urllib.request.urlopen(url, timeout=20) as resp:
+        models = json.loads(resp.read().decode("utf-8")).get("models", [])
+    eligible = [
+        m["name"].replace("models/", "")
+        for m in models
+        if "generateContent" in (m.get("supportedGenerationMethods") or [])
+        and "gemini" in m.get("name", "").lower()
+        and not any(bad in m.get("name", "").lower() for bad in ("embedding", "imagen", "veo", "tts", "robotics", "computer-use"))
+    ]
+    flash = [m for m in eligible if "flash" in m.lower() and "lite" not in m.lower()]
+    if flash:
+        flash.sort(reverse=True)
+        return flash[0]
+    if eligible:
+        eligible.sort(reverse=True)
+        return eligible[0]
+    raise RuntimeError("No generateContent Gemini models available for this API key.")
+
+
 def call_gemini_json(
     prompt: str,
     media_files: list[tuple[str, Path]] | None = None,
     temperature: float = 0.2,
 ) -> dict[str, Any]:
     """Call Gemini REST API with text + optional inline images/audio and parse JSON."""
+    global _RESOLVED_MODEL
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise EnvironmentError("GEMINI_API_KEY not set.")
@@ -76,22 +101,31 @@ def call_gemini_json(
             "temperature": temperature,
         },
     }
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{GEMINI_MODEL}:generateContent?key={urllib.parse.quote(api_key)}"
-    )
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=90) as resp:
-            resp_json = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        err = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Gemini HTTP {exc.code}: {err}") from None
+
+    model_name = _RESOLVED_MODEL or GEMINI_MODEL
+    for attempt in range(2):
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model_name}:generateContent?key={urllib.parse.quote(api_key)}"
+        )
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+            _RESOLVED_MODEL = model_name
+            break
+        except urllib.error.HTTPError as exc:
+            err = exc.read().decode("utf-8", errors="replace")
+            if exc.code == 404 and attempt == 0:
+                model_name = discover_gemini_model(api_key)
+                print(f"Auto-discovered Gemini model: {model_name}")
+                continue
+            raise RuntimeError(f"Gemini HTTP {exc.code} ({model_name}): {err}") from None
 
     cands = resp_json.get("candidates") or []
     if not cands:
@@ -257,7 +291,9 @@ def run_learn_step() -> str | None:
         LEARNING_PATH.write_text(existing.rstrip() + "\n" + entry, encoding="utf-8")
         return res.get("question")
     except Exception as exc:
-        print(f"LEARN step skipped: {exc}")
+        msg = f"LEARN step skipped: {exc}"
+        print(msg)
+        RUN_NOTES.append(msg)
         return None
 
 
@@ -540,7 +576,9 @@ def scout_verify_cut_one() -> str | None:
                     ],
                 )
             except Exception as exc:
-                print(f"Gemini inspect error on {url}: {exc}")
+                msg = f"Gemini inspect error on {url}: {exc}"
+                print(msg)
+                RUN_NOTES.append(msg)
                 continue
 
             if not plan.get("accept"):
@@ -718,6 +756,7 @@ def write_run_report(
         f"- **Scout/Cut:** {queued_msg or 'None queued this cycle'}",
         f"- **Cleanup:** {', '.join(cleaned) if cleaned else 'Nothing expired'}",
         f"- **Stuck actions:** {', '.join(stuck_report.get('actions', [])) or 'All clean'}",
+        f"- **Model / Notes:** {_RESOLVED_MODEL or GEMINI_MODEL} | {'; '.join(RUN_NOTES) if RUN_NOTES else 'OK'}",
     ]
     report_txt = "\n".join(lines) + "\n"
     (REPORTS_DIR / "latest_run.md").write_text(report_txt, encoding="utf-8")
