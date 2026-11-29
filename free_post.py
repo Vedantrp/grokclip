@@ -323,13 +323,31 @@ def upload_instagram_api(
     if not token:
         raise EnvironmentError("Set IG_ACCESS_TOKEN environment variable for Instagram API.")
 
-    if ig_login == "instagram":
+    if ig_login == "instagram" and not token.startswith("EA"):
         if not video_url:
             raise ValueError(
                 "Instagram Login API (no Facebook Page) requires a public HTTPS --video-url "
                 "(e.g. https://raw.githubusercontent.com/<USER>/<REPO>/main/clips/GTA-001.mp4)."
             )
         host = "https://graph.instagram.com/v22.0"
+        params = urllib.parse.urlencode(
+            {
+                "media_type": "REELS",
+                "video_url": video_url,
+                "caption": caption,
+                "share_to_feed": "true",
+                "access_token": token,
+            }
+        ).encode("utf-8")
+        init_req = urllib.request.Request(f"{host}/{ig_user_id}/media", data=params, method="POST")
+        with urllib.request.urlopen(init_req, timeout=30) as resp:
+            init_data = json.loads(resp.read().decode("utf-8"))
+        container_id = init_data.get("id")
+        if not container_id:
+            raise RuntimeError("Instagram container init failed.")
+    elif token.startswith("EA") and video_url and ig_login == "instagram":
+        # Unified Login / System User token (EAA...) -> graph.facebook.com with video_url (no Page needed)
+        host = "https://graph.facebook.com/v22.0"
         params = urllib.parse.urlencode(
             {
                 "media_type": "REELS",

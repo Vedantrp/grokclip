@@ -107,8 +107,9 @@ def refresh_instagram_stats(rows: list[dict[str, str]]) -> bool:
         if not media_id:
             continue
         try:
+            ig_host = "https://graph.facebook.com/v22.0" if token.startswith("EA") else "https://graph.instagram.com/v22.0"
             url = (
-                f"https://graph.instagram.com/v22.0/{media_id}/insights"
+                f"{ig_host}/{media_id}/insights"
                 f"?metric=plays,likes,comments,shares,saved&access_token={urllib.parse.quote(token)}"
             )
             with urllib.request.urlopen(url, timeout=20) as resp:
