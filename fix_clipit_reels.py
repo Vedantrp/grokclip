@@ -46,6 +46,7 @@ from PIL import Image, ImageDraw, ImageFont
 BASE_DIR = Path(__file__).resolve().parent
 FONTS_DIR = BASE_DIR / "assets" / "fonts"
 AUDIO_DIR = BASE_DIR / "assets" / "audio"
+SFX_DIR = BASE_DIR / "assets" / "sfx"
 DEFAULT_OUT_DIR = BASE_DIR / "clips" / "fixed"
 
 
@@ -81,6 +82,10 @@ def find_trending_audio(user_audio: str | None = None) -> Path | None:
     """Find trending audio track (AURIX232, phonk, or drift) from local paths."""
     if user_audio and Path(user_audio).exists():
         return Path(user_audio)
+
+    preferred_phonk = AUDIO_DIR / "phonk_drift_instrumental.wav"
+    if preferred_phonk.exists():
+        return preferred_phonk
 
     # Search patterns
     patterns = [
@@ -403,7 +408,7 @@ def auto_fix_clip(
             f"[vt_pip_s][1:v]alphamerge[vt_pip_r]",
             "[vt_canvas][vt_pip_r]overlay=W-w-45:H-h-180[vt_with_cam]",
             f"[vt_with_cam][2:v]overlay=W-w-45:H-h-180[vt_full]",
-            f"[0:a]atrim=start={ts0:.3f}:end={ts1:.3f},asetpts=PTS-STARTPTS,volume=0.15[at_stream]",
+            f"[0:a]atrim=start={ts0:.3f}:end={ts1:.3f},asetpts=PTS-STARTPTS,volume=0.40[at_stream]",
 
             # --- 2. MAIN SETUP PIECE (Build-up to Final Payoff) ---
             f"[0:v]trim=start={main_start:.3f}:end={main_end:.3f},setpts=PTS-STARTPTS[vm_raw]",
@@ -415,7 +420,7 @@ def auto_fix_clip(
             f"[vm_pip_s][1:v]alphamerge[vm_pip_r]",
             "[vm_canvas][vm_pip_r]overlay=W-w-45:H-h-180[vm_with_cam]",
             f"[vm_with_cam][2:v]overlay=W-w-45:H-h-180[vm_full]",
-            f"[0:a]atrim=start={main_start:.3f}:end={main_end:.3f},asetpts=PTS-STARTPTS,volume=0.15[am_stream]",
+            f"[0:a]atrim=start={main_start:.3f}:end={main_end:.3f},asetpts=PTS-STARTPTS,volume=0.40[am_stream]",
 
             # --- 3. CONCAT TEASER + MAIN ---
             "[vt_full][vm_full]concat=n=2:v=1:a=0[v_cat]",
@@ -427,7 +432,7 @@ def auto_fix_clip(
         v_base = "v_flashed"
         hook1_enable = f"between(t,0,{flash_t:.3f})"
         hook2_enable = f"between(t,{flash_t + 0.15:.3f},{flash_t + 3.0:.3f})"
-        duck_start = flash_t + max(2.0, (t_start - main_start))
+        flip_time = flash_t + max(2.0, (t_start - main_start))
     else:
         filter_complex.extend([
             f"[0:v]trim=start={main_start:.3f}:duration={main_dur:.3f},setpts=PTS-STARTPTS[v_raw]",
@@ -439,14 +444,20 @@ def auto_fix_clip(
             f"[v_pip_s][1:v]alphamerge[v_pip_r]",
             "[v_canvas][v_pip_r]overlay=W-w-45:H-h-180[v_with_cam]",
             f"[v_with_cam][2:v]overlay=W-w-45:H-h-180[v_base]",
-            f"[0:a]atrim=start={main_start:.3f}:duration={main_dur:.3f},asetpts=PTS-STARTPTS,volume=0.15[a_stream]",
+            f"[0:a]atrim=start={main_start:.3f}:duration={main_dur:.3f},asetpts=PTS-STARTPTS,volume=0.40[a_stream]",
         ])
         v_base = "v_base"
         hook1_enable = "between(t,0,2.5)"
         hook2_enable = "between(t,2.5,5.5)"
-        duck_start = main_dur * 0.6
+        flip_time = main_dur * 0.65
 
-    # Text overlays & Audio mixing
+    # SFX timing & paths
+    screech_delay_ms = max(0, int(round((flip_time - 0.5) * 1000)))
+    crash_delay_ms = max(0, int(round((flip_time + 0.2) * 1000)))
+    screech_sfx = SFX_DIR / "tire_screech.wav"
+    crash_sfx = SFX_DIR / "car_crash.wav"
+
+    # Text overlays & 4-Track Audio mixing (Game 40%, Phonk 20%, Tire Screech, Crash SFX)
     filter_complex.extend([
         # Hook 1 over the main part (teaser):
         f"[{v_base}][3:v]overlay=0:220:enable='{hook1_enable}'[v_hook1]",
@@ -454,11 +465,17 @@ def auto_fix_clip(
         f"[v_hook1][4:v]overlay=0:240:enable='{hook2_enable}'[v_hook2]",
         # Watermark top-right:
         "[v_hook2][5:v]overlay=W-w-35:80[v_out]",
-        # Trending audio auto-ducking at the climax:
-        f"[6:a]atrim=0:{total_out_dur:.3f},asetpts=PTS-STARTPTS,"
-        f"volume='if(between(t,{duck_start:.2f},{duck_start + 2.5:.2f}),0.25,0.85)':eval=frame[a_trend]",
+        # Trending phonk instrumental at 20% volume (auto-ducks to 10% at flip moment):
+        f"[6:a]atrim=0:{total_out_dur:.3f},asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
+        f"volume='if(between(t,{flip_time - 0.5:.2f},{flip_time + 2.5:.2f}),0.10,0.20)':eval=frame[a_trend]",
+        # SFX: Tire screech
+        f"[7:a]atrim=0:1.5,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
+        f"adelay={screech_delay_ms}:all=1,volume=0.85[a_screech]",
+        # SFX: Car crash
+        f"[8:a]atrim=0:2.0,asetpts=PTS-STARTPTS,aformat=channel_layouts=stereo,"
+        f"adelay={crash_delay_ms}:all=1,volume=0.90[a_crash]",
         # Final audio mix:
-        "[a_stream][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
+        "[a_stream][a_trend][a_screech][a_crash]amix=inputs=4:duration=first:dropout_transition=2:normalize=0[a_out]"
     ])
 
     filter_script = tmp_dir / "filter_script.txt"
@@ -473,6 +490,8 @@ def auto_fix_clip(
         "-i", str(hook2_png),
         "-i", str(wm_png),
         "-i", str(audio_track),
+        "-i", str(screech_sfx),
+        "-i", str(crash_sfx),
         "-filter_complex_script", str(filter_script),
         "-map", "[v_out]",
         "-map", "[a_out]",
