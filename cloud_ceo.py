@@ -100,6 +100,31 @@ def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
         return []
 
 
+_GROQ_MODELS_CACHE: list[str] | None = None
+
+
+def list_groq_models(api_key: str) -> list[str]:
+    """Query active Groq chat/vision models so deprecated names never waste requests."""
+    global _GROQ_MODELS_CACHE
+    if _GROQ_MODELS_CACHE is not None:
+        return _GROQ_MODELS_CACHE
+    req = urllib.request.Request(
+        "https://api.groq.com/openai/v1/models",
+        headers={"Authorization": f"Bearer {api_key}", "User-Agent": "clipper-cloud-ceo/1.0"},
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        items = json.loads(resp.read().decode("utf-8")).get("data", [])
+    ids = [
+        m["id"]
+        for m in items
+        if m.get("active", True)
+        and m.get("id")
+        and not any(bad in m["id"].lower() for bad in ("whisper", "guard", "tts", "orpheus", "embedding"))
+    ]
+    _GROQ_MODELS_CACHE = ids
+    return ids
+
+
 def call_openai_compat_json(
     provider_tag: str,
     endpoint_url: str,
@@ -110,7 +135,7 @@ def call_openai_compat_json(
     temperature: float = 0.2,
     extra_headers: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Call an OpenAI-compatible chat/completions endpoint (GitHub Models or Groq) with model fallback."""
+    """Call an OpenAI-compatible chat/completions endpoint (Groq or OpenRouter) with 429 backoff."""
     global _RESOLVED_MODEL
     img_parts: list[dict[str, Any]] = []
     for mime, path in media_files or []:
@@ -136,7 +161,9 @@ def call_openai_compat_json(
             "temperature": temperature,
             "response_format": {"type": "json_object"},
         }
-        for strip_rf in (False, True):
+        retried_429 = False
+        strip_rf = False
+        while True:
             if strip_rf:
                 payload.pop("response_format", None)
             req = urllib.request.Request(
@@ -148,7 +175,7 @@ def call_openai_compat_json(
             raw_body = ""
             resp_status = 0
             try:
-                with urllib.request.urlopen(req, timeout=35) as resp:
+                with urllib.request.urlopen(req, timeout=40) as resp:
                     resp_status = getattr(resp, "status", 200)
                     raw_body = resp.read().decode("utf-8", errors="replace")
                 data = json.loads(raw_body)
@@ -159,9 +186,17 @@ def call_openai_compat_json(
                 return parsed
             except urllib.error.HTTPError as exc:
                 err_txt = exc.read().decode("utf-8", errors="replace")
-                model_errs.append(f"{provider_tag} HTTP {exc.code} ({model_name}): {err_txt[:180]}")
                 if exc.code == 400 and "response_format" in err_txt and not strip_rf:
+                    strip_rf = True
                     continue
+                if exc.code == 429 and not retried_429:
+                    import time
+                    m_wait = re.search(r"try again in\s*([\d.]+)s", err_txt, flags=re.IGNORECASE)
+                    wait_s = min(45.0, max(5.0, float(m_wait.group(1)) + 1.5)) if m_wait else 20.0
+                    time.sleep(wait_s)
+                    retried_429 = True
+                    continue
+                model_errs.append(f"{provider_tag} HTTP {exc.code} ({model_name}): {err_txt[:180]}")
                 break
             except (TimeoutError, urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
                 model_errs.append(
@@ -182,15 +217,16 @@ def call_ai_json(
 
     groq_key = os.environ.get("GROQ_API_KEY", "").strip()
     if groq_key:
-        groq_models = (
-            [
-                "meta-llama/llama-4-scout-17b-16e-instruct",
-                "meta-llama/llama-4-maverick-17b-128e-instruct",
-                "qwen/qwen3.8-27b",
-            ]
-            if has_img
-            else ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct"]
-        )
+        try:
+            active_groq = list_groq_models(groq_key)
+        except Exception:
+            active_groq = []
+        if has_img:
+            vision_pref = [m for m in active_groq if any(k in m.lower() for k in ("qwen3.8", "qwen3", "llama-4", "vision"))]
+            groq_models = list(dict.fromkeys(["qwen/qwen3.8-27b", *vision_pref]))
+        else:
+            text_pref = [m for m in active_groq if any(k in m.lower() for k in ("qwen", "llama", "gpt-oss"))]
+            groq_models = list(dict.fromkeys([*text_pref, "qwen/qwen3.8-27b"]))[:4]
         try:
             return call_openai_compat_json(
                 "groq",
@@ -814,14 +850,14 @@ def scout_verify_cut_one() -> str | None:
 
             clip_mod.make_contact_sheet(raw_mp4, sheet_png, interval=2.0, cols=4)
             subprocess.run(
-                ["ffmpeg", "-y", "-v", "error", "-i", str(sheet_png), "-vf", "scale='min(1280,iw)':-2", str(sheet_jpg)],
+                ["ffmpeg", "-y", "-v", "error", "-i", str(sheet_png), "-vf", "scale='min(960,iw)':-2", "-q:v", "5", str(sheet_jpg)],
                 check=True,
             )
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-v", "error", "-ss", f"{v_dur * 0.6:.2f}", "-i", str(raw_mp4),
-                    "-vf", "drawgrid=width=100:height=100:thickness=2:color=yellow@0.7,scale='min(1280,iw)':-2",
-                    "-frames:v", "1", str(grid_jpg),
+                    "-vf", "drawgrid=width=100:height=100:thickness=2:color=yellow@0.7,scale='min(960,iw)':-2",
+                    "-q:v", "5", "-frames:v", "1", str(grid_jpg),
                 ],
                 check=True,
             )
@@ -957,15 +993,18 @@ def scout_verify_cut_one() -> str | None:
                 if p.exists():
                     qa_jpg = tmp_dir / f"{p.stem}.jpg"
                     subprocess.run(
-                        ["ffmpeg", "-y", "-v", "error", "-i", str(p), "-vf", "scale='min(720,iw)':-2", str(qa_jpg)],
+                        ["ffmpeg", "-y", "-v", "error", "-i", str(p), "-vf", "scale='min(640,iw)':-2", "-q:v", "5", str(qa_jpg)],
                         check=True,
                     )
                     qa_imgs.append(("image/jpeg", qa_jpg))
             try:
                 qa_res = call_ai_json(
-                    "Inspect these rendered QA frames (hook, payoff, end). "
-                    "Fail if any text covers the facecam, any third-party watermark/burned captions remain, "
-                    "or the crop looks broken. Return JSON: {\"pass\": bool, \"reason\": \"...\"}.",
+                    f"These 3 QA frames were rendered by our pipeline for @{cand['broadcaster']}. "
+                    f"OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} (Twitch)'), "
+                    "and bottom-center white/yellow dialogue subtitles ARE EXPECTED — do NOT fail for them! "
+                    "Fail ONLY if text overlaps the streamer's face inside the top facecam, if an uncropped ORIGINAL third-party "
+                    "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the crop looks broken. "
+                    "Return JSON: {\"pass\": bool, \"reason\": \"...\"}.",
                     media_files=qa_imgs,
                 )
             except Exception as exc:
