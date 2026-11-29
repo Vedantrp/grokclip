@@ -44,7 +44,165 @@ REPORTS_DIR = BASE_DIR / "reports"
 IST_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))
 GEMINI_MODEL = "gemini-3.8-flash"
 _RESOLVED_MODEL: str | None = None
+_WHISPER_MODEL: Any = None
+_WHISPER_FAILED: bool = False
 RUN_NOTES: list[str] = []
+
+
+def has_ai_configured() -> bool:
+    return any(
+        os.environ.get(k, "").strip()
+        for k in ("GITHUB_TOKEN", "GROQ_API_KEY", "GEMINI_API_KEY")
+    )
+
+
+def _extract_json_obj(text: str) -> dict[str, Any]:
+    s = (text or "").strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s, flags=re.IGNORECASE | re.DOTALL).strip()
+    try:
+        return json.loads(s)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", s, flags=re.DOTALL)
+        if m:
+            return json.loads(m.group(0))
+        raise
+
+
+def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
+    """Transcribe speech locally with faster-whisper (tiny.en CPU, $0) for exact SRT timings."""
+    global _WHISPER_MODEL, _WHISPER_FAILED
+    if not _WHISPER_FAILED:
+        try:
+            if _WHISPER_MODEL is None:
+                from faster_whisper import WhisperModel
+                _WHISPER_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
+            segs, _ = _WHISPER_MODEL.transcribe(str(audio_path), vad_filter=True)
+            out = []
+            for s in segs:
+                txt = (s.text or "").strip()
+                if txt:
+                    out.append({"start": round(float(s.start), 2), "end": round(float(s.end), 2), "text": txt})
+            return out
+        except Exception as exc:
+            _WHISPER_FAILED = True
+            RUN_NOTES.append(f"faster-whisper unavailable ({exc}); skipping local ASR")
+    return []
+
+
+def call_openai_compat_json(
+    provider_tag: str,
+    endpoint_url: str,
+    api_key: str,
+    models: list[str],
+    prompt: str,
+    media_files: list[tuple[str, Path]] | None = None,
+    temperature: float = 0.2,
+) -> dict[str, Any]:
+    """Call an OpenAI-compatible chat/completions endpoint (GitHub Models or Groq) with model fallback."""
+    global _RESOLVED_MODEL
+    img_parts: list[dict[str, Any]] = []
+    for mime, path in media_files or []:
+        if not mime.startswith("image/"):
+            continue
+        b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+        img_parts.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}", "detail": "auto"}})
+
+    content: Any = [{"type": "text", "text": prompt}, *img_parts] if img_parts else prompt
+    last_err = f"{provider_tag}: no models attempted"
+    for model_name in models:
+        payload: dict[str, Any] = {
+            "model": model_name,
+            "messages": [{"role": "user", "content": content}],
+            "temperature": temperature,
+            "response_format": {"type": "json_object"},
+        }
+        for strip_rf in (False, True):
+            if strip_rf:
+                payload.pop("response_format", None)
+            req = urllib.request.Request(
+                endpoint_url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                    "User-Agent": "clipper-cloud-ceo/1.0",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=35) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                msg = (data.get("choices") or [{}])[0].get("message") or {}
+                raw_txt = msg.get("content") or ""
+                parsed = _extract_json_obj(raw_txt)
+                _RESOLVED_MODEL = f"{provider_tag}:{model_name}"
+                return parsed
+            except urllib.error.HTTPError as exc:
+                err_txt = exc.read().decode("utf-8", errors="replace")
+                last_err = f"{provider_tag} HTTP {exc.code} ({model_name}): {err_txt[:260]}"
+                if exc.code == 400 and "response_format" in err_txt and not strip_rf:
+                    continue
+                break
+            except (TimeoutError, urllib.error.URLError, OSError, json.JSONDecodeError) as exc:
+                last_err = f"{provider_tag} error ({model_name}): {exc}"
+                break
+    raise RuntimeError(last_err)
+
+
+def call_ai_json(
+    prompt: str,
+    media_files: list[tuple[str, Path]] | None = None,
+    temperature: float = 0.2,
+) -> dict[str, Any]:
+    """Route JSON/vision requests across GitHub Models (built-in) -> Groq -> Gemini."""
+    errors: list[str] = []
+
+    gh_tok = os.environ.get("GITHUB_TOKEN", "").strip()
+    if gh_tok:
+        try:
+            return call_openai_compat_json(
+                "github",
+                "https://models.github.ai/inference/chat/completions",
+                gh_tok,
+                ["openai/gpt-4o-mini", "openai/gpt-4.1-mini"],
+                prompt,
+                media_files=media_files,
+                temperature=temperature,
+            )
+        except Exception as exc:
+            errors.append(str(exc))
+
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        has_img = any(m.startswith("image/") for m, _ in (media_files or []))
+        groq_models = (
+            ["meta-llama/llama-4-scout-17b-16e-instruct"]
+            if has_img
+            else ["llama-3.3-70b-versatile", "meta-llama/llama-4-scout-17b-16e-instruct"]
+        )
+        try:
+            return call_openai_compat_json(
+                "groq",
+                "https://api.groq.com/openai/v1/chat/completions",
+                groq_key,
+                groq_models,
+                prompt,
+                media_files=media_files,
+                temperature=temperature,
+            )
+        except Exception as exc:
+            errors.append(str(exc))
+
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        try:
+            return call_gemini_json(prompt, media_files=media_files, temperature=temperature)
+        except Exception as exc:
+            errors.append(str(exc))
+
+    if not errors:
+        raise EnvironmentError("No AI provider configured (GITHUB_TOKEN, GROQ_API_KEY, or GEMINI_API_KEY).")
+    raise RuntimeError(" | ".join(errors))
 
 NSFW_BLOCK_RE = re.compile(
     r"\b(boob|boobs|boobies|naked|nude|nudist|gyat|gooner|freaky|sex|porn|onlyfans|bouncing)\b",
@@ -103,7 +261,7 @@ def call_gemini_json(
     }
 
     candidates: list[str] = []
-    if _RESOLVED_MODEL:
+    if _RESOLVED_MODEL and ":" not in _RESOLVED_MODEL:
         candidates.append(_RESOLVED_MODEL)
     try:
         for m in list_gemini_models(api_key):
@@ -297,7 +455,7 @@ def update_followers_in_scoreboard(counts: dict[str, int]) -> None:
 
 def run_learn_step() -> str | None:
     """Step 3: Pick 1 question from latest data, study primary sources, log to learning.md."""
-    if not os.environ.get("GEMINI_API_KEY", "").strip():
+    if not has_ai_configured():
         return None
     today_str = dt.datetime.now(IST_TZ).strftime("%Y-%m-%d")
     existing = LEARNING_PATH.read_text(encoding="utf-8") if LEARNING_PATH.exists() else ""
@@ -314,7 +472,7 @@ def run_learn_step() -> str | None:
         f"Scoreboard:\n{sb_preview}\n\nRecent learning.md:\n{existing[-1800:]}"
     )
     try:
-        res = call_gemini_json(prompt)
+        res = call_ai_json(prompt)
         entry = (
             f"\n## {today_str} — Cloud Research Pass\n"
             f"- **Question:** {res.get('question', '')}\n"
@@ -532,9 +690,9 @@ def append_approved_log(
 
 
 def scout_verify_cut_one() -> str | None:
-    """Steps 4-7: Scout fresh clips, verify with Gemini Vision, cut with clip.py, QA, queue."""
-    if not os.environ.get("GEMINI_API_KEY", "").strip():
-        msg = "GEMINI_API_KEY not set — skipping cloud AI scout/cut."
+    """Steps 4-7: Scout fresh clips, transcribe with faster-whisper, verify with AI Vision, cut, QA, queue."""
+    if not has_ai_configured():
+        msg = "No AI provider configured (GITHUB_TOKEN/GROQ_API_KEY/GEMINI_API_KEY) — skipping scout/cut."
         print(msg)
         RUN_NOTES.append(msg)
         return None
@@ -617,13 +775,13 @@ def scout_verify_cut_one() -> str | None:
 
             clip_mod.make_contact_sheet(raw_mp4, sheet_png, interval=2.0, cols=4)
             subprocess.run(
-                ["ffmpeg", "-y", "-v", "error", "-i", str(sheet_png), "-vf", "scale='min(1600,iw)':-2", str(sheet_jpg)],
+                ["ffmpeg", "-y", "-v", "error", "-i", str(sheet_png), "-vf", "scale='min(1280,iw)':-2", str(sheet_jpg)],
                 check=True,
             )
             subprocess.run(
                 [
                     "ffmpeg", "-y", "-v", "error", "-ss", f"{v_dur * 0.6:.2f}", "-i", str(raw_mp4),
-                    "-vf", "drawgrid=width=100:height=100:thickness=1:color=yellow@0.6",
+                    "-vf", "drawgrid=width=100:height=100:thickness=2:color=yellow@0.7,scale='min(1280,iw)':-2",
                     "-frames:v", "1", str(grid_jpg),
                 ],
                 check=True,
@@ -633,6 +791,16 @@ def scout_verify_cut_one() -> str | None:
                 check=True,
             )
 
+            whisper_segs = transcribe_audio_segments(mp3_path)
+            transcript_text = " ".join(s["text"] for s in whisper_segs)
+            if transcript_text and (NSFW_BLOCK_RE.search(transcript_text) or SPOILER_BLOCK_RE.search(transcript_text)):
+                append_reject(url, cand["broadcaster"], "transcript blocked by NSFW/spoiler filter")
+                seen.add(url)
+                continue
+            transcript_lines = "\n".join(
+                f"[{s['start']:.2f}-{s['end']:.2f}] {s['text']}" for s in whisper_segs
+            ) or "(no speech detected or ASR skipped)"
+
             # Inspect source video resolution
             res_out = subprocess.check_output(
                 ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(raw_mp4)],
@@ -641,9 +809,12 @@ def scout_verify_cut_one() -> str | None:
             src_w, src_h = [int(x) for x in res_out.split(",")]
 
             prompt = (
-                f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) Twitch clip by @{cand['broadcaster']} ('{title}') "
+                f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip by @{cand['broadcaster']} ('{title}') "
                 "for a GTA 6 funny-moments faceless page.\n"
-                "REJECT immediately if ANY of these apply: not real GTA 6 (e.g. GTA V), no real facecam reaction "
+                f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
+                "Note: the yellow grid frame marks 100px blocks in the original source pixel space "
+                f"({src_w}x{src_h}). Output facecam & game boxes in native {src_w}x{src_h} coordinates.\n"
+                "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V), no real facecam reaction "
                 "(VTuber/tiny/missing cam), sexual/NSFW, animal harm, slurs, story spoiler, pre-edited vertical, "
                 "or not genuinely funny/send-worthy.\n"
                 "If ACCEPTED, design a 12-16s payoff-first edit in source seconds:\n"
@@ -651,9 +822,9 @@ def scout_verify_cut_one() -> str | None:
                 "- teaser {start,end} (2-3.5s from payoff/end), teaser_text (ALL CAPS, no emoji, includes GTA 6/Lucia/Jason)\n"
                 "- keep [[start,end], ...] (aim 8+ s before payoff returns)\n"
                 "- 1 freeze {at,duration,text} OR slowmo {start,end,speed} + optional punchlines (no emoji in burned text)\n"
-                "- srt: exact heard words only (never guess unclear speech!)\n"
-                "- caption (1-6 word friend joke + 1 emoji, NO 'Credit:'/'hashtags' yet — add those or let us append), "
-                "yt_title (<70 chars), ig_first_comment (debate question), send_test, proof_timestamp_sec, proof_cue.\n"
+                "- srt_cues: proofread Whisper transcript words ONLY (never invent speech!)\n"
+                "- caption_hook (1-6 word friend joke + 1 emoji, NO Credit/hashtags), yt_title (<70 chars), "
+                "ig_first_comment (debate question), send_test, proof_timestamp_sec, proof_cue.\n"
                 "Return JSON strictly:\n"
                 "{\"accept\": bool, \"reject_reason\": \"...\", \"proof_timestamp_sec\": float, \"proof_cue\": \"...\", "
                 "\"send_test\": \"...\", \"pillar\": \"...\", \"facecam\": [x,y,w,h], \"game\": [x,y,w,h], "
@@ -663,17 +834,16 @@ def scout_verify_cut_one() -> str | None:
                 "\"srt_cues\": [{\"start\": float, \"end\": float, \"text\": \"...\"}], "
                 "\"caption_hook\": \"...\", \"yt_title\": \"...\", \"ig_first_comment\": \"...\"}"
             )
+            media_payload: list[tuple[str, Path]] = [
+                ("image/jpeg", sheet_jpg),
+                ("image/jpeg", grid_jpg),
+            ]
+            if not whisper_segs and os.environ.get("GEMINI_API_KEY", "").strip() and not os.environ.get("GITHUB_TOKEN", "").strip():
+                media_payload.append(("audio/mp3", mp3_path))
             try:
-                plan = call_gemini_json(
-                    prompt,
-                    media_files=[
-                        ("image/jpeg", sheet_jpg),
-                        ("image/jpeg", grid_jpg),
-                        ("audio/mp3", mp3_path),
-                    ],
-                )
+                plan = call_ai_json(prompt, media_files=media_payload)
             except Exception as exc:
-                msg = f"Gemini inspect error on {url}: {exc}"
+                msg = f"AI inspect error on {url}: {exc}"
                 print(msg)
                 RUN_NOTES.append(msg)
                 continue
@@ -681,6 +851,9 @@ def scout_verify_cut_one() -> str | None:
             if not plan.get("accept"):
                 append_reject(url, cand["broadcaster"], plan.get("reject_reason", "rejected by AI scout"))
                 continue
+
+            if not (plan.get("srt_cues")) and whisper_segs:
+                plan["srt_cues"] = whisper_segs
 
             post_id = next_post_id(queue)
             CLIPS_DIR.mkdir(parents=True, exist_ok=True)
@@ -738,15 +911,34 @@ def scout_verify_cut_one() -> str | None:
                 proof_path.unlink(missing_ok=True)
                 continue
 
-            # Step 7: QA frames visual check via Gemini
+            # Step 7: QA frames visual check (compressed JPEG copies to fit all free APIs cleanly)
             qa_dir = CLIPS_DIR / f"{post_id}_qa"
-            qa_imgs = [("image/png", p) for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"] if p.exists()]
-            qa_res = call_gemini_json(
-                "Inspect these full-res rendered QA frames (hook, payoff, end). "
-                "Fail if any text covers the facecam, any third-party watermark/burned captions remain, "
-                "or the crop looks broken. Return JSON: {\"pass\": bool, \"reason\": \"...\"}.",
-                media_files=qa_imgs,
-            )
+            qa_imgs: list[tuple[str, Path]] = []
+            for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"]:
+                if p.exists():
+                    qa_jpg = tmp_dir / f"{p.stem}.jpg"
+                    subprocess.run(
+                        ["ffmpeg", "-y", "-v", "error", "-i", str(p), "-vf", "scale='min(720,iw)':-2", str(qa_jpg)],
+                        check=True,
+                    )
+                    qa_imgs.append(("image/jpeg", qa_jpg))
+            try:
+                qa_res = call_ai_json(
+                    "Inspect these rendered QA frames (hook, payoff, end). "
+                    "Fail if any text covers the facecam, any third-party watermark/burned captions remain, "
+                    "or the crop looks broken. Return JSON: {\"pass\": bool, \"reason\": \"...\"}.",
+                    media_files=qa_imgs,
+                )
+            except Exception as exc:
+                msg = f"AI QA error on {post_id}: {exc}"
+                print(msg)
+                RUN_NOTES.append(msg)
+                (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
+                shutil.rmtree(qa_dir, ignore_errors=True)
+                spec_path.unlink(missing_ok=True)
+                srt_path.unlink(missing_ok=True)
+                proof_path.unlink(missing_ok=True)
+                continue
             if not qa_res.get("pass"):
                 append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason')}")
                 (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
