@@ -147,8 +147,12 @@ def run_analytics_refresh() -> None:
         print("Updated scoreboard.csv with latest platform stats.")
 
 
-def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None = None) -> list[str]:
-    """Upload at most 1 clip per platform only when its 05:00 or 18:00 IST slot is in window."""
+def run_scheduled_publishes(
+    dry_run: bool = False,
+    now_utc: dt.datetime | None = None,
+    force_post: str | None = None,
+) -> list[str]:
+    """Upload at most 1 clip per platform only when its 05:00 or 18:00 IST slot is in window, or if forced."""
     items = load_approved_queue()
     if not items:
         print("No items in approved_queue.json.")
@@ -156,6 +160,14 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
 
     now_utc = now_utc or dt.datetime.now(dt.timezone.utc)
     ledger = fp.load_json(LEDGER_PATH, {"submissions": []})
+
+    force_target_id: str | None = None
+    force_target_plat: str | None = None
+    if force_post:
+        if ":" in force_post:
+            force_target_id, force_target_plat = force_post.split(":", 1)
+        else:
+            force_target_id = force_post
 
     has_yt_creds = all(os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     has_ig_creds = bool(os.environ.get("IG_ACCESS_TOKEN", "").strip())
@@ -170,17 +182,21 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
         diff_min = (now_utc - sched_dt).total_seconds() / 60.0
         in_window = -60.0 <= diff_min <= 120.0
 
+        is_force_match = (force_target_id == post_id)
+
         video_path = BASE_DIR / item["video"]
         if not video_path.exists():
             print(f"Skipping {post_id}: video not found at {video_path}")
             continue
 
+        # --- YOUTUBE ---
+        yt_forced = is_force_match and (force_target_plat in (None, "", "youtube"))
         if (
             "youtube" in item.get("platforms", [])
-            and "youtube" not in published_platforms_this_run
+            and (yt_forced or "youtube" not in published_platforms_this_run)
             and not already_submitted(ledger, post_id, "youtube")
         ):
-            if not in_window:
+            if not in_window and not yt_forced:
                 print(f"{post_id} (youtube): slot {item['scheduled_time_ist']} not in active window ({diff_min:.0f}m).")
             elif has_yt_creds or dry_run:
                 cmd = [
@@ -189,6 +205,8 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
                     "--caption", item["caption"], "--platforms", "youtube",
                     "--scheduled-time", item["scheduled_time_ist"], "--yt-title", item["yt_title"],
                 ]
+                if yt_forced:
+                    cmd.append("--ignore-spacing")
                 if dry_run:
                     cmd.append("--dry-run")
                 subprocess.run(cmd, check=False)
@@ -197,9 +215,11 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
             else:
                 print(f"{post_id} (youtube): waiting for YT_CLIENT_ID/SECRET/REFRESH_TOKEN secrets.")
 
+        # --- INSTAGRAM ---
+        ig_forced = is_force_match and (force_target_plat in (None, "", "instagram"))
         if (
             "instagram" in item.get("platforms", [])
-            and "instagram" not in published_platforms_this_run
+            and (ig_forced or "instagram" not in published_platforms_this_run)
             and not already_submitted(ledger, post_id, "instagram")
         ):
             gh_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
@@ -209,7 +229,7 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
                 if gh_repo
                 else None
             )
-            if not in_window:
+            if not in_window and not ig_forced:
                 print(f"{post_id} (instagram): slot {item['scheduled_time_ist']} not in active window ({diff_min:.0f}m).")
             elif has_ig_creds or dry_run:
                 cmd = [
@@ -221,6 +241,8 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
                 ]
                 if video_url:
                     cmd.extend(["--video-url", video_url])
+                if ig_forced:
+                    cmd.append("--ignore-spacing")
                 if dry_run:
                     cmd.append("--dry-run")
                 subprocess.run(cmd, check=False)
@@ -234,6 +256,14 @@ def run_scheduled_publishes(dry_run: bool = False, now_utc: dt.datetime | None =
 
 def main() -> None:
     dry_run = "--dry-run" in sys.argv
+    force_post: str | None = None
+    for arg in sys.argv[1:]:
+        if arg.startswith("--force-post="):
+            force_post = arg.split("=", 1)[1].strip()
+        elif arg == "--force-post":
+            idx = sys.argv.index(arg)
+            if idx + 1 < len(sys.argv):
+                force_post = sys.argv[idx + 1].strip()
 
     # 1. ANALYZE
     synced_rows = ceo.sync_ledger_to_scoreboard()
@@ -248,8 +278,8 @@ def main() -> None:
     learned_q = None if dry_run else ceo.run_learn_step()
     queued_msg = None if dry_run else ceo.scout_verify_cut_one()
 
-    # 8. SCHEDULE (05:00 & 18:00 IST slot windows)
-    published = run_scheduled_publishes(dry_run=dry_run)
+    # 8. SCHEDULE (05:00 & 18:00 IST slot windows, or on-demand force-post)
+    published = run_scheduled_publishes(dry_run=dry_run, force_post=force_post)
 
     # 10. DASHBOARD
     subprocess.run([sys.executable, str(BASE_DIR / "dashboard_data.py")], check=True)

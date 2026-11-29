@@ -6,6 +6,11 @@ on:
     # 17:45 IST hits the 18:00 IST slot; 05:45 IST hits the 05:00 IST slot cleanly within [-60m, +120m].
     - cron: "15 */2 * * *"
   workflow_dispatch:
+    inputs:
+      force_post:
+        description: 'Force publish a specific clip (e.g. GTA-001:instagram or GTA-001)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -42,7 +47,12 @@ jobs:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
           NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
-        run: python cloud_run.py
+        run: |
+          if [ -n "${{ github.event.inputs.force_post }}" ]; then
+            python cloud_run.py --force-post="${{ github.event.inputs.force_post }}"
+          else
+            python cloud_run.py
+          fi
 
       - name: Commit updated tracking state, cut clips, and dashboard
         run: |
