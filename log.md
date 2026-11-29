@@ -86,5 +86,5 @@
 - `2026-11-28` | `https://www.twitch.tv/insym/clip/ZealousVainHamburgerHassaanChop-EamZHaj4tLBryAQu` — Rejected: green-screen cam without border + mild/low-arousal payoff.
 - `2026-11-28` | `https://www.twitch.tv/stormfall33/clip/HonestDelightfulPigeonFeelsBadMan-WDRLOhUsGf1rnD6S` — Rejected: slow setup / menu browsing before weak scooter crash.
 - `2026-11-28` | Twitch NSFW titles (`jynxzi`, `morgpie`, `joe_bartolozzi`, `emongg`) — Skipped: likely sexual/NSFW content.
-
-
+- `2026-11-29` | `https://www.twitch.tv/zoreee/clip/ApatheticAggressiveMosquitoPMSTwin-BgNaFk2wKrgHK9-g` (`@zoreee`) — Rejected: QA failed: Third-party watermark/credit text ('Credit: @zoroeee (Twitch)') remains visible in the bottom center of the gameplay footage across all frames.
+- `2026-11-29` | `https://www.twitch.tv/ohnepixel/clip/LovelyToughQueleaOSfrog-d1IRX5PNl052doOQ` (`@ohnepixel`) — Rejected: not real GTA 6 (e.g. GTA V)
