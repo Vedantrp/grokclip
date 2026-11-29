@@ -57,7 +57,7 @@ def has_ai_configured() -> bool:
 
 
 def _extract_json_obj(text: str) -> dict[str, Any]:
-    s = (text or "").strip()
+    s = re.sub(r"<think>.*?</think>", "", text or "", flags=re.IGNORECASE | re.DOTALL).strip()
     if s.startswith("```"):
         s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s, flags=re.IGNORECASE | re.DOTALL).strip()
     try:
@@ -67,6 +67,16 @@ def _extract_json_obj(text: str) -> dict[str, Any]:
         if m:
             return json.loads(m.group(0))
         raise
+
+
+def _clamp_box(box: list[Any], src_w: int, src_h: int) -> list[int]:
+    """Clamp [x, y, w, h] into valid even-aligned crop bounds inside src_w x src_h."""
+    x, y, w, h = [int(round(float(v))) for v in box[:4]]
+    x = max(0, min(src_w - 32, x)) & ~1
+    y = max(0, min(src_h - 32, y)) & ~1
+    w = max(32, min(src_w - x, w)) & ~1
+    h = max(32, min(src_h - y, h)) & ~1
+    return [x, y, w, h]
 
 
 def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
@@ -816,7 +826,7 @@ def scout_verify_cut_one() -> str | None:
         tmp_dir = Path(tmp)
         checked = 0
         for cand in candidates:
-            if checked >= 4:
+            if checked >= 3:
                 break
             url = cand["url"]
             title = cand["title"]
@@ -942,35 +952,52 @@ def scout_verify_cut_one() -> str | None:
                 check=True,
             )
 
-            # Write SRT
+            # Write SRT (skip invalid timestamps cleanly)
             srt_path = CLIPS_DIR / f"{post_id}.srt"
             srt_lines = []
-            for i, c in enumerate(plan.get("srt_cues") or [], 1):
-                s0 = dt.timedelta(seconds=float(c["start"]))
-                s1 = dt.timedelta(seconds=float(c["end"]))
-                def fmt(td: dt.timedelta) -> str:
-                    tot = td.total_seconds()
-                    h, rem = divmod(tot, 3600)
-                    m, s = divmod(rem, 60)
-                    return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int((s - int(s))*1000):03d}"
-                srt_lines.append(f"{i}\n{fmt(s0)} --> {fmt(s1)}\n{c['text'].strip()}\n\n")
+            def fmt_srt(sec_val: float) -> str:
+                tot = max(0.0, sec_val)
+                h, rem = divmod(tot, 3600)
+                m, s = divmod(rem, 60)
+                return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int((s - int(s))*1000):03d}"
+            cue_idx = 0
+            for c in (plan.get("srt_cues") or []):
+                c0 = max(0.0, min(v_dur, float(c.get("start", 0))))
+                c1 = max(0.0, min(v_dur, float(c.get("end", 0))))
+                ctext = (c.get("text") or "").strip()
+                if c1 > c0 and ctext:
+                    cue_idx += 1
+                    srt_lines.append(f"{cue_idx}\n{fmt_srt(c0)} --> {fmt_srt(c1)}\n{ctext}\n\n")
             srt_path.write_text("".join(srt_lines), encoding="utf-8")
+
+            src_plat = "YouTube" if "youtu" in url else "Twitch"
+            raw_teaser = plan.get("teaser") or {}
+            t_start = max(0.0, min(v_dur - 1.5, float(raw_teaser.get("start", max(0.0, v_dur - 3.0)))))
+            t_end = max(t_start + 1.5, min(v_dur, float(raw_teaser.get("end", v_dur))))
+            raw_keep = [
+                [max(0.0, min(v_dur, float(k[0]))), max(0.0, min(v_dur, float(k[1])))]
+                for k in (plan.get("keep") or [])
+                if isinstance(k, (list, tuple)) and len(k) >= 2 and float(k[1]) > float(k[0]) + 0.3
+            ]
+            if not raw_keep:
+                raw_keep = [[max(0.0, round(v_dur - 13.0, 2)), round(v_dur, 2)]]
 
             spec_path = CLIPS_DIR / f"{post_id}.json"
             spec = {
                 "src": str(raw_mp4),
                 "out": f"{post_id}.mp4",
-                "credit": f"@{cand['broadcaster']} (Twitch)",
+                "credit": f"@{cand['broadcaster']} ({src_plat})",
                 "layout": "stack",
-                "facecam": plan["facecam"],
-                "game": plan["game"],
-                "teaser": plan["teaser"],
-                "teaser_text": clip_mod.EMOJI_RE.sub("", plan["teaser_text"]).strip(),
-                "keep": plan["keep"],
+                "facecam": _clamp_box(plan["facecam"], src_w, src_h),
+                "game": _clamp_box(plan["game"], src_w, src_h),
+                "teaser": {"start": round(t_start, 2), "end": round(t_end, 2)},
+                "teaser_text": clip_mod.EMOJI_RE.sub("", plan.get("teaser_text") or "GTA 6 STREAMER MOMENT").strip(),
+                "keep": raw_keep,
                 "freeze": plan.get("freeze") or [],
                 "punchlines": [
-                    {**p, "text": clip_mod.EMOJI_RE.sub("", p["text"]).strip()}
+                    {**p, "text": clip_mod.EMOJI_RE.sub("", (p.get("text") or "")).strip()}
                     for p in (plan.get("punchlines") or [])
+                    if isinstance(p, dict) and (p.get("text") or "").strip()
                 ],
                 "subtitles": f"{post_id}.srt",
                 "volume": 1.35,
@@ -986,21 +1013,33 @@ def scout_verify_cut_one() -> str | None:
                 proof_path.unlink(missing_ok=True)
                 continue
 
-            # Step 7: QA frames visual check (compressed JPEG copies to fit all free APIs cleanly)
+            # Step 7: QA frames visual check (stitch Hook+Payoff+End into 1 compact JPEG for low token cost)
             qa_dir = CLIPS_DIR / f"{post_id}_qa"
+            qa_pngs = [p for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"] if p.exists()]
             qa_imgs: list[tuple[str, Path]] = []
-            for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"]:
-                if p.exists():
-                    qa_jpg = tmp_dir / f"{p.stem}.jpg"
+            if qa_pngs:
+                qa_panel = tmp_dir / "qa_panel.jpg"
+                if len(qa_pngs) > 1:
+                    ff_inputs: list[str] = []
+                    filters = []
+                    for i, p in enumerate(qa_pngs):
+                        ff_inputs.extend(["-i", str(p)])
+                        filters.append(f"[{i}:v]scale=360:640[s{i}]")
+                    stitched = "".join(f"[s{i}]" for i in range(len(qa_pngs)))
                     subprocess.run(
-                        ["ffmpeg", "-y", "-v", "error", "-i", str(p), "-vf", "scale='min(640,iw)':-2", "-q:v", "5", str(qa_jpg)],
+                        ["ffmpeg", "-y", "-v", "error", *ff_inputs, "-filter_complex", f"{';'.join(filters)};{stitched}hstack=inputs={len(qa_pngs)}", "-q:v", "5", str(qa_panel)],
                         check=True,
                     )
-                    qa_imgs.append(("image/jpeg", qa_jpg))
+                else:
+                    subprocess.run(
+                        ["ffmpeg", "-y", "-v", "error", "-i", str(qa_pngs[0]), "-vf", "scale=360:640", "-q:v", "5", str(qa_panel)],
+                        check=True,
+                    )
+                qa_imgs.append(("image/jpeg", qa_panel))
             try:
                 qa_res = call_ai_json(
-                    f"These 3 QA frames were rendered by our pipeline for @{cand['broadcaster']}. "
-                    f"OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} (Twitch)'), "
+                    f"This side-by-side image shows 3 QA frames (hook | payoff | end) rendered by our pipeline for @{cand['broadcaster']}. "
+                    f"OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
                     "and bottom-center white/yellow dialogue subtitles ARE EXPECTED — do NOT fail for them! "
                     "Fail ONLY if text overlaps the streamer's face inside the top facecam, if an uncropped ORIGINAL third-party "
                     "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the crop looks broken. "
@@ -1030,12 +1069,15 @@ def scout_verify_cut_one() -> str | None:
             spec["src"] = f"source_{post_id}.mp4"
             spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
 
-            caption_hook = (plan.get("caption_hook") or "gta 6 chaos hits different").strip().replace("\u2014", "-").rstrip("?").strip()
-            yt_title = (plan.get("yt_title") or "GTA 6 funny moment").strip().replace("\u2014", "-")[:95]
-            ig_first_comment = (plan.get("ig_first_comment") or "Who in your squad does this?").strip().replace("\u2014", "-")
+            caption_hook = (plan.get("caption_hook") or "gta 6 chaos hits different").strip().replace("\u2014", "-")
+            caption_hook = fp.HASHTAG_RE.sub("", caption_hook)
+            caption_hook = re.sub(r"\bcredit:\s*@\S+", "", caption_hook, flags=re.IGNORECASE)
+            caption_hook = fp.BANNED_WORDS_RE.sub("", caption_hook).rstrip("?").strip() or "gta 6 chaos hits different"
+            yt_title = fp.BANNED_WORDS_RE.sub("", (plan.get("yt_title") or "GTA 6 funny moment").strip().replace("\u2014", "-")).strip()[:95] or "GTA 6 funny moment"
+            ig_first_comment = fp.BANNED_WORDS_RE.sub("", (plan.get("ig_first_comment") or "Who in your squad does this?").strip().replace("\u2014", "-")).strip() or "Who in your squad does this?"
             full_caption = (
                 f"{caption_hook}\n"
-                f"Credit: @{cand['broadcaster']} (Twitch)\n"
+                f"Credit: @{cand['broadcaster']} ({src_plat})\n"
                 f"#gta6 #{cand['broadcaster']} #vicecity #gaming #funnymoments"
             )
             try:
