@@ -422,13 +422,36 @@ def next_daily_slots(days: int = 2) -> list[str]:
 
 
 def ig_whoami() -> None:
-    """Print IG User ID and username for the current IG_ACCESS_TOKEN (never prints the token)."""
+    """Print IG User ID and token type for IG_ACCESS_TOKEN (never prints the token)."""
     token = os.environ.get("IG_ACCESS_TOKEN", "").strip()
     if not token:
         raise EnvironmentError("Set IG_ACCESS_TOKEN environment variable first.")
-    url = f"https://graph.instagram.com/v22.0/me?fields=user_id,username&access_token={urllib.parse.quote(token)}"
-    with urllib.request.urlopen(url, timeout=20) as resp:
-        print(resp.read().decode("utf-8"))
+    qtok = urllib.parse.quote(token)
+
+    # 1. Facebook / Unified Login token (usually starts with EAA...)
+    if token.startswith("EA"):
+        for label, endpoint in [
+            ("unified_login", f"https://graph.facebook.com/v22.0/me/assigned_instagram_accounts?fields=id,username&access_token={qtok}"),
+            ("facebook_login", f"https://graph.facebook.com/v22.0/me/accounts?fields=name,instagram_business_account{{id,username}}&access_token={qtok}"),
+        ]:
+            try:
+                with urllib.request.urlopen(endpoint, timeout=20) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                if data.get("data"):
+                    print(json.dumps({"detected_mode": label, "accounts": data["data"]}, indent=2))
+                    return
+            except urllib.error.HTTPError:
+                continue
+
+    # 2. Instagram Login token (usually starts with IG...)
+    url = f"https://graph.instagram.com/v22.0/me?fields=user_id,username&access_token={qtok}"
+    try:
+        with urllib.request.urlopen(url, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        print(json.dumps({"detected_mode": "instagram_login", "account": data}, indent=2))
+    except urllib.error.HTTPError as exc:
+        err = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Could not resolve IG User ID (HTTP {exc.code}): {err}") from None
 
 
 def main() -> None:
