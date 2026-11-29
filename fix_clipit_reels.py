@@ -333,37 +333,37 @@ def auto_fix_clip(
     d_wm.text((10, 10), "VICE6CLIPS.GAMING", font=f_wm, fill=(255, 255, 255, int(255 * 0.18)))
     im_wm.save(wm_png)
 
-    # Determine timing & duration
+    # Payoff-First Teaser Hook structure:
+    # 1. Teaser: main peak part of clip (climax) plays first at 0.0s .. t_dur
+    # 2. White flash transition at t_dur
+    # 3. Main setup plays through from keep start to end
     keep_ranges = spec_data.get("keep") or []
-    if start_sec is not None:
-        ss_start = start_sec
-        eff_duration = duration_max if (duration_max and duration_max > 0) else 15.0
-    elif use_clean_raw and keep_ranges:
-        # Full viral cut from keep range (skips loading/menu screens)
-        ss_start = float(keep_ranges[0][0])
-        raw_dur = float(keep_ranges[-1][1]) - ss_start
-        eff_duration = min(duration_max, raw_dur) if (duration_max and duration_max > 0) else raw_dur
-    else:
-        ss_start = 0.0
-        probe_out = subprocess.check_output(
-            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(source_file)],
-            text=True,
-        ).strip()
-        total_src_dur = float(probe_out) if probe_out else 15.0
-        eff_duration = min(duration_max, total_src_dur) if (duration_max and duration_max > 0) else total_src_dur
+    teaser_info = spec_data.get("teaser") or {}
+    t_start = float(teaser_info.get("start", 0))
+    t_end = float(teaser_info.get("end", 0))
 
-    # Reveal / audio ducking moment
-    if reveal_moment_sec is None or reveal_moment_sec <= 0:
-        teaser_start = float(spec_data.get("teaser", {}).get("start", 0))
-        rev_sec = max(2.5, teaser_start - ss_start) if teaser_start > ss_start else eff_duration * 0.6
+    if use_clean_raw and t_end > t_start and (t_end - t_start) >= 1.5:
+        has_teaser = True
+        ts0, ts1 = t_start, t_end
+        t_dur = ts1 - ts0
+        main_start = float(keep_ranges[0][0]) if keep_ranges else 0.0
+        main_end = float(keep_ranges[-1][1]) if keep_ranges else (main_start + 12.0)
+        main_dur = main_end - main_start
+        total_out_dur = t_dur + main_dur
+        flash_t = t_dur
     else:
-        rev_sec = reveal_moment_sec
+        has_teaser = False
+        t_dur = 0.0
+        flash_t = None
+        main_start = float(keep_ranges[0][0]) if (use_clean_raw and keep_ranges) else 0.0
+        main_dur = 13.0
+        total_out_dur = main_dur
 
     # Audio handling
     audio_track = find_trending_audio(trending_audio_path)
     if not audio_track:
         audio_track = tmp_dir / "fallback_phonk.wav"
-        synthesize_fallback_beat(audio_track, duration=eff_duration + 1.0)
+        synthesize_fallback_beat(audio_track, duration=total_out_dur + 1.0)
 
     # Output video file
     out_name = f"VICE6_D{day_num}_video{video_num}_{slot_label}_fixed"
@@ -372,8 +372,6 @@ def auto_fix_clip(
     caption_txt = out_dir / f"{out_name}_caption.txt"
 
     # Facecam & Gameplay extraction
-    # If source is already a 1080x1920 split-screen clip (like clips/GTA-002.mp4)
-    # top 0..580 is facecam, bottom 740..1920 is gameplay
     is_prerendered_split = (not use_clean_raw) and ("GTA-" in input_path.name)
     if is_prerendered_split:
         cw, ch, cx, cy = 1080, 560, 0, 10
@@ -390,40 +388,78 @@ def auto_fix_clip(
 
     mask_png, border_png = create_facecam_mask_and_border(pip_w, pip_h, pip_radius, pip_border, tmp_dir)
 
-    filter_complex = [
-        # --- GAMEPLAY FULLSCREEN 100% (Ambient 9:16 Canvas + Centered Gameplay) ---
-        f"[0:v]trim=start={ss_start}:duration={eff_duration},setpts=PTS-STARTPTS[v_src]",
-        f"[v_src]split=2[v_raw_bg][v_raw_fg]",
-        # Ambient blurred full-bleed background:
-        "[v_raw_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[bg_blur]",
-        # Foreground crisp gameplay:
-        f"[v_raw_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[game_fg]",
-        # Center gameplay onto 9:16 canvas:
-        "[bg_blur][game_fg]overlay=(W-w)/2:(H-h)/2[v_game_full]",
+    filter_complex = []
 
-        # --- FACECAM PiP (Bottom-Right, 22% Size, Rounded, 10px Border) ---
-        f"[v_src]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[pip_scaled]",
-        f"[pip_scaled][1:v]alphamerge[pip_rounded]",
-        f"[v_game_full][pip_rounded]overlay=W-w-45:H-h-180[v_with_cam]",
-        f"[v_with_cam][2:v]overlay=W-w-45:H-h-180[v_cam_bordered]",
+    if has_teaser:
+        # Build 100% Fullscreen Gameplay & PiP Facecam for Teaser (Main Climax) and Main Setup
+        filter_complex.extend([
+            # --- 1. TEASER PIECE (Main Part / Climax First) ---
+            f"[0:v]trim=start={ts0:.3f}:end={ts1:.3f},setpts=PTS-STARTPTS[vt_raw]",
+            "[vt_raw]split=2[vt_bg][vt_fg]",
+            "[vt_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[vt_blur]",
+            f"[vt_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[vt_game]",
+            "[vt_blur][vt_game]overlay=(W-w)/2:(H-h)/2[vt_canvas]",
+            f"[vt_raw]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[vt_pip_s]",
+            f"[vt_pip_s][1:v]alphamerge[vt_pip_r]",
+            "[vt_canvas][vt_pip_r]overlay=W-w-45:H-h-180[vt_with_cam]",
+            f"[vt_with_cam][2:v]overlay=W-w-45:H-h-180[vt_full]",
+            f"[0:a]atrim=start={ts0:.3f}:end={ts1:.3f},asetpts=PTS-STARTPTS,volume=0.15[at_stream]",
 
-        # --- TEXT OVERLAYS ---
-        # Hook 1 at 0.0s - 2.5s:
-        "[v_cam_bordered][3:v]overlay=0:220:enable='between(t,0,2.5)'[v_hook1]",
-        # Hook 2 at 2.5s - 5.5s with pulse effect:
-        "[v_hook1][4:v]overlay=0:240:enable='between(t,2.5,5.5)'[v_hook2]",
-        # Watermark top-right in Montserrat SemiBold (18% opacity, 14px):
+            # --- 2. MAIN SETUP PIECE (Build-up to Final Payoff) ---
+            f"[0:v]trim=start={main_start:.3f}:end={main_end:.3f},setpts=PTS-STARTPTS[vm_raw]",
+            "[vm_raw]split=2[vm_bg][vm_fg]",
+            "[vm_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[vm_blur]",
+            f"[vm_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[vm_game]",
+            "[vm_blur][vm_game]overlay=(W-w)/2:(H-h)/2[vm_canvas]",
+            f"[vm_raw]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[vm_pip_s]",
+            f"[vm_pip_s][1:v]alphamerge[vm_pip_r]",
+            "[vm_canvas][vm_pip_r]overlay=W-w-45:H-h-180[vm_with_cam]",
+            f"[vm_with_cam][2:v]overlay=W-w-45:H-h-180[vm_full]",
+            f"[0:a]atrim=start={main_start:.3f}:end={main_end:.3f},asetpts=PTS-STARTPTS,volume=0.15[am_stream]",
+
+            # --- 3. CONCAT TEASER + MAIN ---
+            "[vt_full][vm_full]concat=n=2:v=1:a=0[v_cat]",
+            "[at_stream][am_stream]concat=n=2:v=0:a=1[a_stream]",
+
+            # --- 4. WHITE FLASH TRANSITION AT CUT ---
+            f"[v_cat]drawbox=x=0:y=0:w=1080:h=1920:color=white@0.88:t=fill:enable='between(t,{flash_t - 0.06:.3f},{flash_t + 0.12:.3f})'[v_flashed]",
+        ])
+        v_base = "v_flashed"
+        hook1_enable = f"between(t,0,{flash_t:.3f})"
+        hook2_enable = f"between(t,{flash_t + 0.15:.3f},{flash_t + 3.0:.3f})"
+        duck_start = flash_t + max(2.0, (t_start - main_start))
+    else:
+        filter_complex.extend([
+            f"[0:v]trim=start={main_start:.3f}:duration={main_dur:.3f},setpts=PTS-STARTPTS[v_raw]",
+            "[v_raw]split=2[v_bg][v_fg]",
+            "[v_bg]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5[v_blur]",
+            f"[v_fg]crop={gw}:{gh}:{gx}:{gy},scale=1080:-2,setsar=1[v_game]",
+            "[v_blur][v_game]overlay=(W-w)/2:(H-h)/2[v_canvas]",
+            f"[v_raw]crop={cw}:{ch}:{cx}:{cy},scale={pip_w}:{pip_h}[v_pip_s]",
+            f"[v_pip_s][1:v]alphamerge[v_pip_r]",
+            "[v_canvas][v_pip_r]overlay=W-w-45:H-h-180[v_with_cam]",
+            f"[v_with_cam][2:v]overlay=W-w-45:H-h-180[v_base]",
+            f"[0:a]atrim=start={main_start:.3f}:duration={main_dur:.3f},asetpts=PTS-STARTPTS,volume=0.15[a_stream]",
+        ])
+        v_base = "v_base"
+        hook1_enable = "between(t,0,2.5)"
+        hook2_enable = "between(t,2.5,5.5)"
+        duck_start = main_dur * 0.6
+
+    # Text overlays & Audio mixing
+    filter_complex.extend([
+        # Hook 1 over the main part (teaser):
+        f"[{v_base}][3:v]overlay=0:220:enable='{hook1_enable}'[v_hook1]",
+        # Hook 2 pulsing during setup:
+        f"[v_hook1][4:v]overlay=0:240:enable='{hook2_enable}'[v_hook2]",
+        # Watermark top-right:
         "[v_hook2][5:v]overlay=W-w-35:80[v_out]",
-
-        # --- AUDIO FIX & AUTO-DUCKING ---
-        # Streamer audio muted to 15%:
-        f"[0:a]atrim=start={ss_start}:duration={eff_duration},asetpts=PTS-STARTPTS,volume=0.15[a_stream]",
-        # Trending audio at 85%, auto-ducking to 25% around reveal moment:
-        f"[6:a]atrim=0:{eff_duration},asetpts=PTS-STARTPTS,"
-        f"volume='if(between(t,{rev_sec:.2f},{rev_sec + 2.5:.2f}),0.25,0.85)':eval=frame[a_trend]",
-        # Amix audio:
+        # Trending audio auto-ducking at the climax:
+        f"[6:a]atrim=0:{total_out_dur:.3f},asetpts=PTS-STARTPTS,"
+        f"volume='if(between(t,{duck_start:.2f},{duck_start + 2.5:.2f}),0.25,0.85)':eval=frame[a_trend]",
+        # Final audio mix:
         "[a_stream][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
-    ]
+    ])
 
     filter_script = tmp_dir / "filter_script.txt"
     filter_script.write_text(";\n".join(filter_complex), encoding="utf-8")
@@ -447,7 +483,7 @@ def auto_fix_clip(
         "-r", "30",
         "-c:a", "aac",
         "-b:a", "192k",
-        "-t", f"{eff_duration:.2f}",
+        "-t", f"{total_out_dur:.2f}",
         str(out_mp4),
     ]
 
