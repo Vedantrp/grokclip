@@ -69,6 +69,22 @@
 
 ---
 
+### GTA-004 — @ohnepixel (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-11-30T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Gemini Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/ohnepixel/clip/AnimatedTriumphantMonkeyTwitchRPG-ChAhSNxiNA4_wa9D` (`2026-11-28T15:59:06Z`)
+- **Credit:** `@ohnepixel (Twitch)`
+- **Proof Frame:** [GTA-004_proof.png](proof_frames/GTA-004_proof.png) (13 bucks!)
+- **Pillar / Experiment:** GTA 6 Funny Moments
+- **Send Test:** The '13 bucks' line after the fire is peak gaming humor. Instant send.
+- **Hook Text:** `"GTA 6 INFLUENCER PRANK"`
+- **YT Title:** `GTA 6: Influencer Prank Gone Wrong (13 Bucks)`
+- **Caption:** `Bro got 13 dollars 💸`
+- **IG First Comment:** `Is 13 bucks worth the risk? Let us know.`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).

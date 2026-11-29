@@ -3,30 +3,52 @@
     "post_id": "GTA-001",
     "approved": true,
     "video": "clips/GTA-001.mp4",
-    "platforms": ["instagram", "youtube"],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
     "scheduled_time_ist": "2026-11-29T05:00:00+05:30",
-    "yt_title": "13 years for this GTA 6 cop car 💀",
-    "caption": "waited 13 years for this gta 6 cop car 💀\nCredit: @banksatkin (Twitch)\n#gta6 #banksatkin #vicecity #gaming #funnymoments",
+    "yt_title": "13 years for this GTA 6 cop car \ud83d\udc80",
+    "caption": "waited 13 years for this gta 6 cop car \ud83d\udc80\nCredit: @banksatkin (Twitch)\n#gta6 #banksatkin #vicecity #gaming #funnymoments",
     "ig_first_comment": "Would you pull over or keep driving if that pulled up behind you?"
   },
   {
     "post_id": "GTA-002",
     "approved": true,
     "video": "clips/GTA-002.mp4",
-    "platforms": ["instagram", "youtube"],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
     "scheduled_time_ist": "2026-11-29T18:00:00+05:30",
-    "yt_title": "GTA 6 speedrun strats with Lucia 😂",
-    "caption": "he really called this a gta 6 speedrun 😂\nCredit: @darkviperau (Twitch)\n#gta6 #darkviperau #lucia #gaming #funnymoments",
+    "yt_title": "GTA 6 speedrun strats with Lucia \ud83d\ude02",
+    "caption": "he really called this a gta 6 speedrun \ud83d\ude02\nCredit: @darkviperau (Twitch)\n#gta6 #darkviperau #lucia #gaming #funnymoments",
     "ig_first_comment": "Who in your squad drives exactly like this?"
   },
   {
     "post_id": "GTA-003",
     "approved": true,
     "video": "clips/GTA-003.mp4",
-    "platforms": ["instagram", "youtube"],
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
     "scheduled_time_ist": "2026-11-30T05:00:00+05:30",
-    "yt_title": "GTA 6 getaway plan went straight into the river 😭",
-    "caption": "cleanest gta 6 getaway plan ever 😭\nCredit: @quin69 (Twitch)\n#gta6 #quin69 #vicecity #gaming #funnymoments",
+    "yt_title": "GTA 6 getaway plan went straight into the river \ud83d\ude2d",
+    "caption": "cleanest gta 6 getaway plan ever \ud83d\ude2d\nCredit: @quin69 (Twitch)\n#gta6 #quin69 #vicecity #gaming #funnymoments",
     "ig_first_comment": "Did that count as losing the cops or just losing the bike?"
+  },
+  {
+    "post_id": "GTA-004",
+    "approved": true,
+    "video": "clips/GTA-004.mp4",
+    "platforms": [
+      "instagram",
+      "youtube"
+    ],
+    "scheduled_time_ist": "2026-11-30T18:00:00+05:30",
+    "yt_title": "GTA 6: Influencer Prank Gone Wrong (13 Bucks)",
+    "caption": "Bro got 13 dollars \ud83d\udcb8\nCredit: @ohnepixel (Twitch)\n#gta6 #ohnepixel #vicecity #gaming #funnymoments",
+    "ig_first_comment": "Is 13 bucks worth the risk? Let us know."
   }
 ]

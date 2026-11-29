@@ -1,10 +1,9 @@
-# Cloud CEO Run — 2026-11-29 11:45 IST
+# Cloud CEO Run — 2026-11-29 12:02 IST
 - **Quiet Hours:** No | **Critical Alert:** False
 - **Published this run:** None
 - **Synced newly-live rows:** 0
-- **Learn question:** Skipped / already logged today
-- **Scout/Cut:** None queued this cycle
+- **Learn question:** Will placing a GTA 6 keyword in the first‑frame hook increase Instagram Sends/Reach and YouTube Viewed % compared to a generic hook?
+- **Scout/Cut:** GTA-004 queued for 2026-11-30T18:00:00+05:30
 - **Cleanup:** Nothing expired
 - **Stuck actions:** SINGLE_STUCK (youtube): Check IG Account Status / YT Studio first, delete original, repost once as fresh cut.
-- **Model / Notes:** groq:qwen/qwen3.8-27b (keys=GROQ_API_KEY) | LEARN step skipped: groq HTTP 404 (llama-3.3-70b-versatile): {"error":{"message":"The model `llama-3.3-70b-versatile` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_found"}}
-; groq HTTP 404 (meta-llama/llama-4-scout-17b-16e-instruct): {"error":{"message":"The model `meta-llama/llama-4-scout-17b-16e-instruct` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_found"}; AI inspect error on https://www.twitch.tv/ohnepixel/clip/AnimatedTriumphantMonkeyTwitchRPG-ChAhSNxiNA4_wa9D: groq HTTP 404 (meta-llama/llama-4-scout-17b-16e-instruct): {"error":{"message":"The model `meta-llama/llama-4-scout-17b-16e-instruct` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_found"}; groq HTTP 404 (meta-llama/llama-4-maverick-17b-128e-instruct): {"error":{"message":"The model `meta-llama/llama-4-maverick-17b-128e-instruct` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_fou; groq HTTP 429 (qwen/qwen3.8-27b): {"error":{"message":"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7z1cg6meb3raxxyvd55d5aw` service tier `on_demand` on input tokens per minute (ITPM): Li; AI inspect error on https://www.twitch.tv/banksatkin/clip/StupidCooperativeLatteLitFam-tAJFklqhd6dVkqme: groq HTTP 404 (meta-llama/llama-4-scout-17b-16e-instruct): {"error":{"message":"The model `meta-llama/llama-4-scout-17b-16e-instruct` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_found"}; groq HTTP 404 (meta-llama/llama-4-maverick-17b-128e-instruct): {"error":{"message":"The model `meta-llama/llama-4-maverick-17b-128e-instruct` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_fou; groq HTTP 429 (qwen/qwen3.8-27b): {"error":{"message":"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7z1cg6meb3raxxyvd55d5aw` service tier `on_demand` on input tokens per minute (ITPM): Li; Scout checked 4 of 29 candidates; 0 approved
+- **Model / Notes:** groq:qwen/qwen3.8-27b (keys=GROQ_API_KEY) | OK

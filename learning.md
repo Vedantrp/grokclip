@@ -28,3 +28,8 @@
 | **EXP-R4** | Queued | Instant Karma vs. NPC Absurdity pillar | `Sends / Reach` + `Comment Rate` at 24h | 5 per pillar | Queue 24h follow-ups on `>= 3x` median winners. |
 | **EXP-R5** | Queued | Concise `< 55` char YT keyword title + IG first-comment debate prompt vs. caption-only | YT `24h Views`; IG `Comment Rate` | 6 per arm | Keep whichever lifts `Comment Rate` without hurting shares/Viewed %. |
 | **EXP-R6** | Queued | IST overnight global slots (`01:30–06:30 IST`) vs. daytime slots | `24h Median Views` per slot | 4 per slot (2 wks) | Kill any slot `>= 30%` under daytime median after 2 weeks. |
+
+## 2026-11-29 — Cloud Research Pass
+- **Question:** Will placing a GTA 6 keyword in the first‑frame hook increase Instagram Sends/Reach and YouTube Viewed % compared to a generic hook?
+- **Finding:** Early‑frame keywords are known to boost IG algorithmic relevance and can raise initial watch‑through, which drives higher Sends/Reach (UNVERIFIED for this niche). On YouTube, a clear GTA 6 cue in the first 2 seconds tends to improve Viewed % and APV by signalling relevance to the seed audience (UNVERIFIED).
+- **Action:** Launch EXP‑R1: create two variants (keyword hook vs generic hook), post 6 pairs on IG Reels and YT Shorts, track IG Sends/Reach and YT Viewed % over 24 h; if any arm trails ≥20 % after 6 pairs, pause that variant.
