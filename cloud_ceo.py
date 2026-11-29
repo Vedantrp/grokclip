@@ -1174,10 +1174,19 @@ def scout_verify_cut_one() -> str | None:
             caption_hook = fp.BANNED_WORDS_RE.sub("", caption_hook).rstrip("?").strip() or "gta 6 chaos hits different"
             yt_title = fp.BANNED_WORDS_RE.sub("", (plan.get("yt_title") or "GTA 6 funny moment").strip().replace("\u2014", "-")).strip()[:95] or "GTA 6 funny moment"
             ig_first_comment = fp.BANNED_WORDS_RE.sub("", (plan.get("ig_first_comment") or "Who in your squad does this?").strip().replace("\u2014", "-")).strip() or "Who in your squad does this?"
+            match = re.search(r"\d+", post_id)
+            post_num = int(match.group(0)) if match else 1
+            day_num = (post_num + 1) // 2
+            next_day = day_num + 1
+            is_part2 = (post_num % 2 == 0)
+            part_str = " (PART 2)" if is_part2 else ""
+
             full_caption = (
-                f"{caption_hook}\n"
+                f"DAY {day_num}{part_str} - {caption_hook} 😭 "
+                f"Waited 13 years and they did THIS 💀 "
+                f"Follow for Day {next_day} 👇\n\n"
                 f"Credit: @{cand['broadcaster']} ({src_plat})\n"
-                f"#gta6 #{cand['broadcaster']} #vicecity #gaming #funnymoments"
+                f"#gta6 #gtavi #gta6clips #vice6clips #gaming"
             )
             try:
                 fp.validate_text_rules(full_caption, yt_title, ig_first_comment, ["instagram", "youtube"])

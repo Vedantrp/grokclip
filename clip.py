@@ -28,12 +28,136 @@ import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from PIL import Image, ImageDraw, ImageFont
 
 OUT_W = 1080
 OUT_H = 1920
 FPS = 30
 FACECAM_H = 640
 GAME_H = OUT_H - FACECAM_H  # 1280
+
+FONTS_DIR = Path(__file__).resolve().parent / "assets" / "fonts"
+AUDIO_DIR = Path(__file__).resolve().parent / "assets" / "audio"
+
+
+def _ensure_font(font_filename: str, fallback_candidates: list[Path]) -> Path:
+    FONTS_DIR.mkdir(parents=True, exist_ok=True)
+    target = FONTS_DIR / font_filename
+    if target.exists():
+        return target
+    for c in fallback_candidates:
+        if c.exists():
+            return c
+    return target
+
+
+def _build_pip_mask_and_border(w: int, h: int, radius: int, border_px: int, out_dir: Path) -> tuple[Path, Path]:
+    mask_path = out_dir / "pip_mask.png"
+    border_path = out_dir / "pip_border.png"
+    scale = 4
+    sw, sh, sr, sb = w * scale, h * scale, radius * scale, border_px * scale
+    mask_hi = Image.new("L", (sw, sh), 0)
+    d_m = ImageDraw.Draw(mask_hi)
+    d_m.rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, fill=255)
+    mask = mask_hi.resize((w, h), Image.Resampling.LANCZOS)
+    mask.save(mask_path)
+
+    border_hi = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+    d_b = ImageDraw.Draw(border_hi)
+    d_b.rounded_rectangle([sb // 2, sb // 2, sw - 1 - sb // 2, sh - 1 - sb // 2], radius=sr, outline=(255, 255, 255, 255), width=sb)
+    border = border_hi.resize((w, h), Image.Resampling.LANCZOS)
+    border.save(border_path)
+    return mask_path, border_path
+
+
+def _render_hook_card(
+    text: str,
+    font_path: Path,
+    font_size: int,
+    fill: str,
+    stroke: str,
+    stroke_w: int,
+    out_png: Path,
+    canvas_w: int = 1080,
+    canvas_h: int = 340,
+) -> Path:
+    im = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(im)
+    font = ImageFont.truetype(str(font_path), font_size) if font_path.exists() else ImageFont.load_default()
+    emoji_font = None
+    for ef in ["C:/Windows/Fonts/seguiemj.ttf", "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"]:
+        if Path(ef).exists():
+            emoji_font = ImageFont.truetype(ef, int(font_size * 0.85))
+            break
+    words = text.split()
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        test = f"{cur} {w}".strip()
+        bbox = draw.textbbox((0, 0), test, font=font)
+        if bbox[2] - bbox[0] > canvas_w - 80:
+            if cur:
+                lines.append(cur)
+            cur = w
+        else:
+            cur = test
+    if cur:
+        lines.append(cur)
+    line_h = int(font_size * 1.18)
+    start_y = (canvas_h - len(lines) * line_h) // 2
+    for i, line in enumerate(lines):
+        y = start_y + i * line_h
+        has_emoji = bool(re.search(r"[\U00010000-\U0010ffff]", line))
+        if has_emoji and emoji_font:
+            clean_text = re.sub(r"[\U00010000-\U0010ffff]", "", line).strip()
+            emojis = "".join(re.findall(r"[\U00010000-\U0010ffff]", line))
+            bbox_t = draw.textbbox((0, 0), clean_text, font=font)
+            bbox_e = draw.textbbox((0, 0), emojis, font=emoji_font)
+            full_w = (bbox_t[2] - bbox_t[0]) + 15 + (bbox_e[2] - bbox_e[0])
+            tx = (canvas_w - full_w) // 2
+            draw.text((tx, y), clean_text, font=font, fill=fill, stroke_width=stroke_w, stroke_fill=stroke)
+            ex = tx + (bbox_t[2] - bbox_t[0]) + 15
+            draw.text((ex, y + int(font_size * 0.1)), emojis, font=emoji_font, fill=fill, embedded_color=True)
+        else:
+            bbox = draw.textbbox((0, 0), line, font=font)
+            tx = (canvas_w - (bbox[2] - bbox[0])) // 2
+            draw.text((tx, y), line, font=font, fill=fill, stroke_width=stroke_w, stroke_fill=stroke)
+    im.save(out_png)
+    return out_png
+
+
+def _render_watermark(out_png: Path, font_path: Path) -> Path:
+    im = Image.new("RGBA", (360, 60), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    f = ImageFont.truetype(str(font_path), 16) if font_path.exists() else ImageFont.load_default()
+    d.text((10, 10), "VICE6CLIPS.GAMING", font=f, fill=(255, 255, 255, int(255 * 0.18)))
+    im.save(out_png)
+    return out_png
+
+
+def _find_or_synthesize_trending_audio(out_dir: Path, duration: float) -> Path:
+    patterns = ["*AURIX232*", "*phonk*", "*drift*", "*.mp3", "*.wav"]
+    for p in [AUDIO_DIR, Path(__file__).resolve().parent, Path.home() / "Downloads"]:
+        if not p.exists():
+            continue
+        for pat in patterns:
+            matches = list(p.glob(pat))
+            if matches:
+                return matches[0]
+    out_wav = out_dir / "cloud_phonk.wav"
+    cmd = [
+        "ffmpeg", "-y", "-v", "error",
+        "-f", "lavfi", "-i", f"sine=frequency=55:duration={duration:.2f}",
+        "-f", "lavfi", "-i", f"anoisesrc=d={duration:.2f}:c=pink:r=48000:a=0.15",
+        "-filter_complex",
+        "[0:a]volume=1.5,lowpass=f=120[sub];"
+        "[1:a]lowpass=f=2000,volume=0.35[snare];"
+        "[sub][snare]amix=inputs=2:duration=first[aout]",
+        "-map", "[aout]",
+        "-c:a", "pcm_s16le", str(out_wav)
+    ]
+    subprocess.run(cmd, check=True)
+    return out_wav
 
 
 def detect_font() -> tuple[str, str]:
@@ -430,8 +554,9 @@ def measure_loudness(video: Path) -> dict[str, float | None]:
     return {"mean_db": mean_db, "max_db": max_db}
 
 
-def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = True) -> None:
+def render_clip(spec_path: Path | str, strip_emoji: bool = False, qa_frames: bool = True) -> None:
     """Render a vertical stacked clip from a JSON spec."""
+    spec_path = Path(spec_path)
     spec_dir = spec_path.parent
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
 
@@ -487,42 +612,57 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
 
         # 1. Build base 1080x1920 video [v_stack]
         gx, gy, gw, gh = [int(v) for v in game]
-        if layout == "stack":
+        # Always 100% fullscreen gameplay canvas (ambient blurred 9:16 background + centered crisp action)
+        fc.append(
+            f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},split=2[fg_raw][bg_raw]"
+        )
+        fc.append(
+            f"[bg_raw]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=increase,"
+            f"crop={OUT_W}:{OUT_H},boxblur=24:4,eq=brightness=-0.12,setsar=1[v_bg]"
+        )
+        fc.append(
+            f"[fg_raw]scale={OUT_W}:1080:force_original_aspect_ratio=decrease,setsar=1[v_fg]"
+        )
+        fc.append(
+            "[v_bg][v_fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1[v_game_canvas]"
+        )
+
+        extra_inputs: list[Path] = []
+        anton_font = _ensure_font("Anton-Regular.ttf", [Path("C:/Windows/Fonts/impact.ttf")])
+        mont_font = _ensure_font("Montserrat-SemiBold.ttf", [Path("C:/Windows/Fonts/arialbd.ttf")])
+
+        if (layout in ("stack", "pip")) and facecam and len(facecam) == 4:
             fx, fy, fw, fh = [int(v) for v in facecam]
+            pip_w = 238
+            pip_h = max(100, int(round(pip_w * (fh / fw)))) & ~1
+            mask_png, border_png = _build_pip_mask_and_border(pip_w, pip_h, 24, 10, tmp_dir)
+            mask_idx = len(extra_inputs) + 1
+            extra_inputs.append(mask_png)
+            border_idx = len(extra_inputs) + 1
+            extra_inputs.append(border_png)
+
             fc.append(
-                f"[0:v]fps={FPS},crop={fw}:{fh}:{fx}:{fy},"
-                f"scale={OUT_W}:{FACECAM_H}:force_original_aspect_ratio=increase,"
-                f"crop={OUT_W}:{FACECAM_H},setsar=1[v_cam]"
+                f"[0:v]fps={FPS},crop={fw}:{fh}:{fx}:{fy},scale={pip_w}:{pip_h}[pip_s]"
             )
             fc.append(
-                f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},"
-                f"scale={OUT_W}:{GAME_H}:force_original_aspect_ratio=increase,"
-                f"crop={OUT_W}:{GAME_H},setsar=1[v_game]"
+                f"[pip_s][{mask_idx}:v]alphamerge[pip_r]"
             )
             fc.append(
-                "[v_cam][v_game]vstack=inputs=2,"
-                f"drawbox=x=0:y={FACECAM_H - 2}:w={OUT_W}:h=4:color=black@0.85:t=fill[v_stack]"
+                f"[v_game_canvas][pip_r]overlay=W-w-45:H-h-180[v_with_cam]"
+            )
+            fc.append(
+                f"[v_with_cam][{border_idx}:v]overlay=W-w-45:H-h-180[v_stack]"
             )
         else:
-            # Pure gameplay layout ('full'): blurred 1080x1920 backdrop + crisp full-width gameplay centered
             fc.append(
-                f"[0:v]fps={FPS},crop={gw}:{gh}:{gx}:{gy},split=2[fg_raw][bg_raw]"
-            )
-            fc.append(
-                f"[bg_raw]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=increase,"
-                f"crop={OUT_W}:{OUT_H},boxblur=24:4,eq=brightness=-0.12,setsar=1[v_bg]"
-            )
-            fc.append(
-                f"[fg_raw]scale={OUT_W}:1080:force_original_aspect_ratio=decrease,setsar=1[v_fg]"
-            )
-            fc.append(
-                "[v_bg][v_fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1[v_stack]"
+                "[v_game_canvas]null[v_stack]"
             )
 
-        # Normalize base audio [a_base]
+        # Base streamer audio [a_base] (volume attenuated to 15%)
+        stream_vol = 0.15
         if has_audio:
             fc.append(
-                f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={volume:.3f}[a_base]"
+                f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={stream_vol:.3f}[a_base]"
             )
         else:
             fc.append(
@@ -656,13 +796,60 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
             )
             a_cur = "a_mixed"
 
-        # 4. Overlay hook text (teaser_text), punchlines, freeze texts, and credit (NEVER over facecam)
-        banner_y = 430 if layout == "full" else FACECAM_H + 34
-        overlays: list[tuple[float, float, str, int, int, int]] = []
-        # tuple: (t0, t1, text, y_pos, fontsize, wrap_width)
-        if teaser and teaser_text:
-            overlays.append((0.0, max(0.0, (t_flash or 0.0) - 0.07), teaser_text, banner_y, 54, 24))
+        # 4. Viral Text Overlays (Hook 1 in Anton Bold, Hook 2 "WAIT FOR IT...", Watermark)
+        hook1_png = tmp_dir / "hook1.png"
+        _render_hook_card(
+            text=teaser_text or "GTA 6 INSANE MOMENT",
+            font_path=anton_font,
+            font_size=68,
+            fill="white",
+            stroke="black",
+            stroke_w=8,
+            out_png=hook1_png,
+        )
+        h1_idx = len(extra_inputs) + 1
+        extra_inputs.append(hook1_png)
 
+        hook2_png = tmp_dir / "hook2.png"
+        _render_hook_card(
+            text="WAIT FOR IT...",
+            font_path=anton_font,
+            font_size=62,
+            fill="#FFE600",
+            stroke="black",
+            stroke_w=6,
+            out_png=hook2_png,
+        )
+        h2_idx = len(extra_inputs) + 1
+        extra_inputs.append(hook2_png)
+
+        wm_png = tmp_dir / "watermark.png"
+        _render_watermark(wm_png, mont_font)
+        wm_idx = len(extra_inputs) + 1
+        extra_inputs.append(wm_png)
+
+        # Overlay Hook 1 during teaser
+        h1_end = max(2.0, (t_flash or 2.5) - 0.07)
+        fc.append(
+            f"[{v_cur}][{h1_idx}:v]overlay=0:220:enable='between(t,0,{h1_end:.3f})'[v_h1]"
+        )
+        v_cur = "v_h1"
+
+        # Overlay Hook 2 during setup
+        h2_start = (t_flash or 2.5) + 0.15
+        h2_end = min(total_dur, h2_start + 3.0)
+        fc.append(
+            f"[{v_cur}][{h2_idx}:v]overlay=0:240:enable='between(t,{h2_start:.3f},{h2_end:.3f})'[v_h2]"
+        )
+        v_cur = "v_h2"
+
+        # Watermark top-right
+        fc.append(
+            f"[{v_cur}][{wm_idx}:v]overlay=W-w-35:80[v_wm]"
+        )
+        v_cur = "v_wm"
+
+        # Punchlines and freeze texts (never middle credit line)
         for pl in punchlines:
             p_text = pl["text"]
             for o0, o1 in map_source_interval(
@@ -671,29 +858,15 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
                 if t_flash is not None:
                     o0 = max(o0, t_flash + 0.13)
                 if o1 > o0:
-                    overlays.append((o0, o1, p_text, banner_y, 54, 24))
-
-        for p in pieces:
-            if p.is_freeze and p.freeze_text:
-                overlays.append((p.out_start, p.out_end, p.freeze_text, banner_y, 56, 22))
-
-        # Persistent credit in safe gameplay lower area above Shorts/Reels UI
-        overlays.append((0.0, total_dur, f"Credit: {credit}", OUT_H - 270, 30, 42))
-
-        for idx, (o0, o1, txt, y_pos, fsize, wwidth) in enumerate(overlays):
-            tf = tmp_dir / f"txt_{idx}.txt"
-            with tf.open("w", encoding="utf-8", newline="\n") as fh:
-                fh.write(wrap_caption(txt, width=wwidth))
-            next_v = f"v_txt{idx}"
-            font_arg = f"fontfile='{FONT_PATH}':" if FONT_PATH else ""
-            fc.append(
-                f"[{v_cur}]drawtext={font_arg}"
-                f"textfile='{escape_ff_path(tf)}':"
-                f"fontsize={fsize}:fontcolor=white:borderw=5:bordercolor=black:"
-                f"text_align=C:line_spacing=10:x=(w-text_w)/2:y={y_pos}:"
-                f"enable='between(t,{o0:.3f},{o1:.3f})'[{next_v}]"
-            )
-            v_cur = next_v
+                    tf = tmp_dir / f"pl_{len(extra_inputs)}.txt"
+                    tf.write_text(wrap_caption(p_text, width=24), encoding="utf-8")
+                    next_v = f"v_pl_{len(extra_inputs)}"
+                    fc.append(
+                        f"[{v_cur}]drawtext=textfile='{escape_ff_path(tf)}':fontsize=52:fontcolor=white:borderw=5:bordercolor=black:"
+                        f"text_align=C:line_spacing=10:x=(w-text_w)/2:y=340:"
+                        f"enable='between(t,{o0:.3f},{o1:.3f})'[{next_v}]"
+                    )
+                    v_cur = next_v
 
         # 5. Burned-in subtitles (remapped ASS in gameplay safe area)
         srt_rel = spec.get("subtitles")
@@ -701,17 +874,29 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
             srt_path = Path(srt_rel)
             if not srt_path.is_absolute():
                 srt_path = spec_dir / srt_path
-            if not srt_path.exists():
-                raise FileNotFoundError(f"Subtitle file not found: {srt_path}")
-            cues = parse_srt(srt_path, strip_emoji=strip_emoji)
-            ass_path = tmp_dir / "subs.ass"
-            if write_ass_subtitles(cues, pieces, ass_path, include_teaser=True):
-                fc.append(f"[{v_cur}]ass='{escape_ff_path(ass_path)}'[v_sub]")
-                v_cur = "v_sub"
+            if srt_path.exists():
+                cues = parse_srt(srt_path, strip_emoji=strip_emoji)
+                ass_path = tmp_dir / "subs.ass"
+                if write_ass_subtitles(cues, pieces, ass_path, include_teaser=True):
+                    fc.append(f"[{v_cur}]ass='{escape_ff_path(ass_path)}'[v_sub]")
+                    v_cur = "v_sub"
 
-        # 6. Final formatting + render
+        # 6. Trending audio backing track & auto-ducking
+        trending_audio = _find_or_synthesize_trending_audio(tmp_dir, total_dur + 1.0)
+        trend_idx = len(extra_inputs) + 1
+        extra_inputs.append(trending_audio)
+
+        duck_start = (t_flash or 0.0) + (total_dur - (t_flash or 0.0)) * 0.65
+        fc.append(
+            f"[{trend_idx}:a]atrim=0:{total_dur:.3f},asetpts=PTS-STARTPTS,"
+            f"volume='if(between(t,{duck_start:.2f},{duck_start + 2.5:.2f}),0.25,0.85)':eval=frame[a_trend]"
+        )
+        fc.append(
+            f"[{a_cur}][a_trend]amix=inputs=2:duration=first:dropout_transition=2[a_out]"
+        )
+
+        # 7. Final formatting + render
         fc.append(f"[{v_cur}]fps={FPS},format=yuv420p[v_out]")
-        fc.append(f"[{a_cur}]aresample=48000,alimiter=limit=0.95[a_out]")
 
         filter_script = tmp_dir / "filtergraph.txt"
         filter_script.write_text(";\n".join(fc), encoding="utf-8")
@@ -723,6 +908,10 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
             "error",
             "-i",
             str(src),
+        ]
+        for inp in extra_inputs:
+            cmd.extend(["-i", str(inp)])
+        cmd.extend([
             "-filter_complex_script",
             str(filter_script),
             "-map",
@@ -732,18 +921,23 @@ def render_clip(spec_path: Path, strip_emoji: bool = False, qa_frames: bool = Tr
             "-c:v",
             "libx264",
             "-preset",
-            "medium",
+            "fast",
             "-crf",
             "18",
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            str(FPS),
             "-c:a",
             "aac",
             "-b:a",
             "192k",
             "-movflags",
             "+faststart",
-            "-shortest",
+            "-t",
+            f"{total_dur:.2f}",
             str(out_path),
-        ]
+        ])
         subprocess.run(cmd, check=True)
 
     loudness = measure_loudness(out_path)
