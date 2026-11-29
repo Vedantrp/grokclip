@@ -52,7 +52,7 @@ RUN_NOTES: list[str] = []
 def has_ai_configured() -> bool:
     return any(
         os.environ.get(k, "").strip()
-        for k in ("GITHUB_TOKEN", "GROQ_API_KEY", "GEMINI_API_KEY")
+        for k in ("GH_MODELS_TOKEN", "GITHUB_TOKEN", "GROQ_API_KEY", "GEMINI_API_KEY")
     )
 
 
@@ -179,7 +179,7 @@ def call_ai_json(
     """Route JSON/vision requests across GitHub Models (built-in) -> Groq -> Gemini."""
     errors: list[str] = []
 
-    gh_tok = os.environ.get("GITHUB_TOKEN", "").strip()
+    gh_tok = os.environ.get("GH_MODELS_TOKEN", "").strip() or os.environ.get("GITHUB_TOKEN", "").strip()
     if gh_tok:
         try:
             return call_openai_compat_json(
