@@ -56,8 +56,8 @@ SPOILER_BLOCK_RE = re.compile(
 )
 
 
-def discover_gemini_model(api_key: str) -> str:
-    """Query /v1beta/models to pick the newest available Flash model for generateContent."""
+def list_gemini_models(api_key: str) -> list[str]:
+    """Query /v1beta/models and return prioritized generateContent Gemini models."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models?key={urllib.parse.quote(api_key)}"
     with urllib.request.urlopen(url, timeout=20) as resp:
         models = json.loads(resp.read().decode("utf-8")).get("models", [])
@@ -66,16 +66,16 @@ def discover_gemini_model(api_key: str) -> str:
         for m in models
         if "generateContent" in (m.get("supportedGenerationMethods") or [])
         and "gemini" in m.get("name", "").lower()
-        and not any(bad in m.get("name", "").lower() for bad in ("embedding", "imagen", "veo", "tts", "robotics", "computer-use"))
+        and not any(
+            bad in m.get("name", "").lower()
+            for bad in ("embedding", "imagen", "veo", "tts", "robotics", "computer-use", "image-generation")
+        )
     ]
-    flash = [m for m in eligible if "flash" in m.lower() and "lite" not in m.lower()]
-    if flash:
-        flash.sort(reverse=True)
-        return flash[0]
-    if eligible:
-        eligible.sort(reverse=True)
-        return eligible[0]
-    raise RuntimeError("No generateContent Gemini models available for this API key.")
+    flash_main = sorted([m for m in eligible if "flash" in m.lower() and "lite" not in m.lower()], reverse=True)
+    flash_lite = sorted([m for m in eligible if "flash" in m.lower() and "lite" in m.lower()], reverse=True)
+    others = sorted([m for m in eligible if "flash" not in m.lower()], reverse=True)
+    ordered = flash_main + flash_lite + others
+    return ordered or [GEMINI_MODEL]
 
 
 def call_gemini_json(
@@ -83,7 +83,7 @@ def call_gemini_json(
     media_files: list[tuple[str, Path]] | None = None,
     temperature: float = 0.2,
 ) -> dict[str, Any]:
-    """Call Gemini REST API with text + optional inline images/audio and parse JSON."""
+    """Call Gemini REST API with retry on 429/503 and automatic fallback across available models."""
     global _RESOLVED_MODEL
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -102,30 +102,50 @@ def call_gemini_json(
         },
     }
 
-    model_name = _RESOLVED_MODEL or GEMINI_MODEL
-    for attempt in range(2):
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model_name}:generateContent?key={urllib.parse.quote(api_key)}"
-        )
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=90) as resp:
-                resp_json = json.loads(resp.read().decode("utf-8"))
-            _RESOLVED_MODEL = model_name
+    candidates: list[str] = [_RESOLVED_MODEL or GEMINI_MODEL]
+    try:
+        for m in list_gemini_models(api_key):
+            if m not in candidates:
+                candidates.append(m)
+    except Exception:
+        pass
+
+    last_err = "unknown error"
+    resp_json: dict[str, Any] | None = None
+    for model_name in candidates[:4]:
+        for wait_s in (3, 8, 0):
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model_name}:generateContent?key={urllib.parse.quote(api_key)}"
+            )
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(body).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    resp_json = json.loads(resp.read().decode("utf-8"))
+                _RESOLVED_MODEL = model_name
+                break
+            except urllib.error.HTTPError as exc:
+                err = exc.read().decode("utf-8", errors="replace")
+                last_err = f"Gemini HTTP {exc.code} ({model_name}): {err}"
+                if exc.code == 404:
+                    break  # Try next model immediately
+                if exc.code in (429, 500, 503) and wait_s > 0:
+                    import time
+                    time.sleep(wait_s)
+                    continue
+                if exc.code in (429, 500, 503):
+                    break  # Exhausted retries on this model; try fallback model
+                raise RuntimeError(last_err) from None
+        if resp_json is not None:
             break
-        except urllib.error.HTTPError as exc:
-            err = exc.read().decode("utf-8", errors="replace")
-            if exc.code == 404 and attempt == 0:
-                model_name = discover_gemini_model(api_key)
-                print(f"Auto-discovered Gemini model: {model_name}")
-                continue
-            raise RuntimeError(f"Gemini HTTP {exc.code} ({model_name}): {err}") from None
+
+    if resp_json is None:
+        raise RuntimeError(last_err)
 
     cands = resp_json.get("candidates") or []
     if not cands:
