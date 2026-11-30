@@ -1081,7 +1081,7 @@ def scout_verify_cut_one() -> str | None:
                         clip_type="viral",
                         hook1_text=hook1,
                         hook2_text=hook2,
-                        facecam_box=facecam_box,
+                        facecam_box=None,  # Keep single natural facecam from gameplay, prevent duplicate PiP
                         game_box=game_box,
                         audio_mode="pure",
                         out_video_path=out_video,
