@@ -236,3 +236,13 @@
 - `2026-11-30` | `https://www.twitch.tv/ohnepixel/clip/WildDeliciousStarVoteNay-wqeCzYPrB53PbXMg` (`@ohnepixel`) — Rejected: boring normal gameplay
 - `2026-11-30` | `https://www.twitch.tv/ironmouse/clip/NurturingNastyOilUncleNox-lQuORqwPuYP08MN3` (`@ironmouse`) — Rejected: QA failed: The action/payoff frames (3 and 4) are mostly static, blurry, or black screens without any visible high-energy crash, ragdoll, or comedic fail. The scene is too dark and lacks the required dynamic gameplay action to be considered a viral comedic clip.
 - `2026-11-30` | `https://www.twitch.tv/chloeyummyyy/clip/SmellyHardCrabKappaPride-ltjnMUTJWLcKNa3m` (`@chloeyummyyy`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.youtube.com/watch?v=7Uoyawk5Njo` (`@simplyzubayr`) — Rejected: download failed: ERROR: [youtube] 7Uoyawk5Njo: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=X2ZUiA-1mdQ` (`@ariecomic`) — Rejected: download failed: ERROR: [youtube] X2ZUiA-1mdQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=QQOrEDVQSSY` (`@allaroundplayergaming`) — Rejected: download failed: ERROR: [youtube] QQOrEDVQSSY: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.twitch.tv/hasanabi/clip/AltruisticCrackyEchidnaANELE-Ycfmd1FteqED-ajQ` (`@hasanabi`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/josie5297/clip/KnottyAffluentSardineTinyFace-nfJBMfcat-_ieTFK` (`@josie5297`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/avoidingthepuddle/clip/SolidTrappedOtterDoubleRainbow-PyZxLsgT3nfS2fFG` (`@avoidingthepuddle`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/rubius/clip/CloudyDignifiedNightingaleDuDudu-2yQM_oROksTkK9A3` (`@rubius`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/0072gaming/clip/DependableSpunkyPotatoBrokeBack-l-DmCvgXyX9bF6Xs` (`@0072gaming`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/voodoosh/clip/FunnySuaveDunlinArgieB8-ypPB-UlrvVncYaYn` (`@voodoosh`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/chowh1/clip/AntediluvianEnthusiasticSnakeDancingBanana-nM5d6UeQZZ8om5JP` (`@chowh1`) — Rejected: boring normal gameplay
