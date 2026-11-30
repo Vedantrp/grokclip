@@ -163,6 +163,73 @@ def render_watermark(out_png: Path, font_path: Path) -> Path:
     return out_png
 
 
+def format_ass_time(sec: float) -> str:
+    sec = max(0.0, sec)
+    h = int(sec // 3600)
+    m = int((sec % 3600) // 60)
+    s = int(sec % 60)
+    cs = int(round((sec - math.floor(sec)) * 100))
+    if cs >= 100:
+        cs = 0
+        s += 1
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def parse_srt_time(ts: str) -> float:
+    ts = ts.strip().replace(",", ".")
+    parts = ts.split(":")
+    if len(parts) == 3:
+        return float(parts[0]) * 3600 + float(parts[1]) * 60 + float(parts[2])
+    elif len(parts) == 2:
+        return float(parts[0]) * 60 + float(parts[1])
+    return float(ts)
+
+
+def parse_srt_file(path: Path) -> list[tuple[float, float, str]]:
+    cues = []
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    blocks = re.split(r"\n\s*\n", text.strip())
+    for block in blocks:
+        lines = [l.strip() for l in block.splitlines() if l.strip()]
+        if len(lines) >= 2:
+            time_idx = next((i for i, l in enumerate(lines) if "-->" in l), None)
+            if time_idx is not None and len(lines) > time_idx + 1:
+                t0_str, t1_str = lines[time_idx].split("-->")
+                txt = " ".join(lines[time_idx + 1:])
+                cues.append((parse_srt_time(t0_str), parse_srt_time(t1_str), txt))
+    return cues
+
+
+def write_ass_file(cues: list[tuple[float, float, str]], out_ass: Path, t_trim_start: float = 0.0, reel_duration: float = 60.0) -> bool:
+    mapped = []
+    for s0, s1, txt in cues:
+        o0 = s0 - t_trim_start
+        o1 = s1 - t_trim_start
+        if o1 > 0.05 and o0 < reel_duration - 0.05:
+            mapped.append((max(0.0, o0), min(reel_duration, o1), txt.strip()))
+    if not mapped:
+        return False
+
+    header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        "PlayResX: 1080\n"
+        "PlayResY: 1920\n"
+        "WrapStyle: 2\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        "Style: Default,Arial,58,&H00FFFFFF,&H0000FFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,5,2,2,70,70,360,1\n\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+    lines = [header]
+    for o0, o1, txt in mapped:
+        safe_txt = txt.replace("{", "(").replace("}", ")")
+        lines.append(f"Dialogue: 0,{format_ass_time(o0)},{format_ass_time(o1)},Default,,0,0,0,,{safe_txt}\n")
+    out_ass.write_text("".join(lines), encoding="utf-8")
+    return True
+
+
 def build_jailbreak_reel(
     input_video: Path,
     action_time: float,
@@ -175,6 +242,8 @@ def build_jailbreak_reel(
     facecam_box: list[int] | None = None,
     game_box: list[int] | None = None,
     audio_mode: str = "pure",  # 'pure' (no phonk, pure clip) or 'phonk'
+    subtitles_path: Path | None = None,
+    srt_cues: list[dict[str, Any]] | list[tuple[float, float, str]] | None = None,
     out_video_path: Path | None = None,
     out_cover_path: Path | None = None,
     caption_path: Path | None = None,
@@ -284,12 +353,36 @@ def build_jailbreak_reel(
         h2_target = local_action_time if local_action_time > (h2_start + 1.0) else (h2_start + 3.0)
         h2_end = min(reel_duration - 1.0, max(h2_start + 1.5, h2_target))
 
+        # Prepare English subtitles if provided
+        ass_path = None
+        cues_to_burn: list[tuple[float, float, str]] = []
+        if subtitles_path and Path(subtitles_path).exists():
+            cues_to_burn = parse_srt_file(Path(subtitles_path))
+        elif srt_cues:
+            for c in srt_cues:
+                if isinstance(c, dict):
+                    cues_to_burn.append((float(c.get("start", 0)), float(c.get("end", 0)), str(c.get("text", ""))))
+                elif isinstance(c, (list, tuple)) and len(c) == 3:
+                    cues_to_burn.append((float(c[0]), float(c[1]), str(c[2])))
+
+        if cues_to_burn:
+            ass_path = Path("tmp_subs.ass")
+            if not write_ass_file(cues_to_burn, ass_path, t_trim_start=t_trim_start, reel_duration=reel_duration):
+                ass_path = None
+
         # Anti-repost jailbreak transforms:
         # Dynamic film grain (noise=c0s=4:c0f=t+u) + unsharp + color grading
+        v_graded = "v_jailbreak"
+        fc.append(
+            f"[{v_cur}]noise=c0s=4:c0f=t+u,unsharp=5:5:1.0,eq=contrast=1.06:brightness=0.02:saturation=1.08[{v_graded}]"
+        )
+        if ass_path is not None:
+            fc.append(f"[{v_graded}]ass=tmp_subs.ass[v_subs]")
+            v_graded = "v_subs"
+
         fc.extend([
-            f"[{v_cur}]noise=c0s=4:c0f=t+u,unsharp=5:5:1.0,eq=contrast=1.06:brightness=0.02:saturation=1.08[v_jailbreak]",
             # Overlay Hook 1
-            f"[v_jailbreak][3:v]overlay=0:180:enable='between(t,0,{h1_end:.3f})'[v_hook1]",
+            f"[{v_graded}][3:v]overlay=0:180:enable='between(t,0,{h1_end:.3f})'[v_hook1]",
             # Overlay Hook 2 (pulsing yellow)
             f"[v_hook1][4:v]overlay=0:220:enable='between(t,{h2_start:.3f},{h2_end:.3f})'[v_hook2]",
             # Overlay Watermark top-right and force square pixels + 9:16 display ratio
@@ -335,7 +428,10 @@ def build_jailbreak_reel(
             "-t", f"{reel_duration:.2f}",
             str(out_video),
         ]
-        subprocess.run(cmd, check=True)
+        try:
+            subprocess.run(cmd, check=True)
+        finally:
+            Path("tmp_subs.ass").unlink(missing_ok=True)
 
         # Generate curiosity cover frame at 0.1s BEFORE action or at 50% mark
         if local_action_time > 0.5 and local_action_time < (reel_duration - 0.5):

@@ -1094,6 +1094,22 @@ def scout_verify_cut_one() -> str | None:
             out_cover = PROOF_DIR / f"{post_id}_proof.png"
             caption_file = CLIPS_DIR / f"{post_id}_caption.txt"
 
+            srt_file = CLIPS_DIR / f"{post_id}.srt"
+            if not srt_file.exists() and plan.get("srt_cues"):
+                srt_entries = []
+                for idx, c in enumerate(plan["srt_cues"], 1):
+                    s0 = float(c.get("start", 0))
+                    s1 = float(c.get("end", 0))
+                    txt = str(c.get("text", "")).strip()
+                    if txt:
+                        h0, m0, sec0 = int(s0 // 3600), int((s0 % 3600) // 60), s0 % 60
+                        h1, m1, sec1 = int(s1 // 3600), int((s1 % 3600) // 60), s1 % 60
+                        t0_str = f"{h0:02d}:{m0:02d}:{sec0:06.3f}".replace(".", ",")
+                        t1_str = f"{h1:02d}:{m1:02d}:{sec1:06.3f}".replace(".", ",")
+                        srt_entries.append(f"{idx}\n{t0_str} --> {t1_str}\n{txt}\n\n")
+                if srt_entries:
+                    srt_file.write_text("".join(srt_entries), encoding="utf-8")
+
             try:
                 if build_jailbreak_reel is not None:
                     build_jailbreak_reel(
@@ -1108,6 +1124,8 @@ def scout_verify_cut_one() -> str | None:
                         facecam_box=None,  # Keep single natural facecam from gameplay, prevent duplicate PiP
                         game_box=game_box,
                         audio_mode="pure",
+                        subtitles_path=srt_file if srt_file.exists() else None,
+                        srt_cues=plan.get("srt_cues"),
                         out_video_path=out_video,
                         out_cover_path=out_cover,
                         caption_path=caption_file,
