@@ -116,7 +116,7 @@
 <!-- DASHBOARD_DATA_START -->
 <script id="dashboard-data" type="application/json">
 {
-  "generated_at_ist": "2026-11-30 13:34 IST",
+  "generated_at_ist": "2026-11-30 15:14 IST",
   "page": {
     "niche": "GTA 6 Funny Moments",
     "platforms": [
@@ -139,18 +139,18 @@
     "youtube": {
       "label": "YouTube Shorts",
       "posts": 3,
-      "total_views": 2,
+      "total_views": 20,
       "followers": 3,
       "share_rate": 0.0,
       "like_rate": 0.0,
-      "comment_rate": 0.0
+      "comment_rate": 5.0
     }
   },
   "views_over_time": [
     {
       "date": "2026-11-29",
       "instagram": 0,
-      "youtube": 2
+      "youtube": 20
     },
     {
       "date": "2026-11-30",
@@ -195,17 +195,17 @@
       "length_sec": 15.0,
       "credit": "@darkviperau (Twitch)",
       "views_12h": 0,
-      "views_24h": 0,
+      "views_24h": 18,
       "views_72h": 0,
-      "views": 0,
+      "views": 18,
       "likes": 0,
       "shares": 0,
-      "comments": 0,
+      "comments": 1,
       "saves": 0,
       "followers": 3,
       "share_rate": 0.0,
       "like_rate": 0.0,
-      "comment_rate": 0.0,
+      "comment_rate": 5.556,
       "test_name": "",
       "notes": "url=https://www.youtube.com/shorts/UlmJVZRS9qE"
     },
@@ -262,6 +262,31 @@
   ],
   "top_clips": [
     {
+      "post_id": "GTA-002",
+      "date": "2026-11-29",
+      "time": "18:00",
+      "platform": "youtube",
+      "pillar": "gta6_funny",
+      "format": "stack",
+      "hook": "GTA 6 SPEEDRUN STRATS HIT DIFFERENT",
+      "length_sec": 15.0,
+      "credit": "@darkviperau (Twitch)",
+      "views_12h": 0,
+      "views_24h": 18,
+      "views_72h": 0,
+      "views": 18,
+      "likes": 0,
+      "shares": 0,
+      "comments": 1,
+      "saves": 0,
+      "followers": 3,
+      "share_rate": 0.0,
+      "like_rate": 0.0,
+      "comment_rate": 5.556,
+      "test_name": "",
+      "notes": "url=https://www.youtube.com/shorts/UlmJVZRS9qE"
+    },
+    {
       "post_id": "GTA-001",
       "date": "2026-11-29",
       "time": "05:00",
@@ -285,31 +310,6 @@
       "comment_rate": 0.0,
       "test_name": "",
       "notes": "url=https://www.youtube.com/shorts/qpiCKc_T13c"
-    },
-    {
-      "post_id": "GTA-002",
-      "date": "2026-11-29",
-      "time": "18:00",
-      "platform": "youtube",
-      "pillar": "gta6_funny",
-      "format": "stack",
-      "hook": "GTA 6 SPEEDRUN STRATS HIT DIFFERENT",
-      "length_sec": 15.0,
-      "credit": "@darkviperau (Twitch)",
-      "views_12h": 0,
-      "views_24h": 0,
-      "views_72h": 0,
-      "views": 0,
-      "likes": 0,
-      "shares": 0,
-      "comments": 0,
-      "saves": 0,
-      "followers": 3,
-      "share_rate": 0.0,
-      "like_rate": 0.0,
-      "comment_rate": 0.0,
-      "test_name": "",
-      "notes": "url=https://www.youtube.com/shorts/UlmJVZRS9qE"
     },
     {
       "post_id": "GTA-001",
@@ -364,7 +364,7 @@
   ],
   "insights": {
     "working": [
-      "youtube: 3 posts, 2 total views, 0.0% share rate.",
+      "youtube: 3 posts, 20 total views, 0.0% share rate.",
       "instagram: 1 posts, 0 total views, 0.0% share rate."
     ],
     "not_working": [
@@ -459,10 +459,10 @@
     {
       "post_id": "GTA-005",
       "title": "GTA-005 \u2014 @darkviperau (Cloud Auto-Cut)",
-      "slot": "`2026-12-01T05:00:00+05:30` (queued)",
+      "slot": "`2026-11-30T17:00:00+05:30` (queued for 5:00 PM today)",
       "approval": "**CLOUD AUTO-APPROVED** (Vision QA passed)",
       "credit": "`@darkviperau (Twitch)`",
-      "hook": "`\"WORLD RECORD SPEEDRUN RUINED\"`"
+      "hook": "`\"WORLD RECORD SPEEDRUN RUINED \ud83d\udc80\"`"
     },
     {
       "post_id": "GTA-006",
@@ -477,12 +477,23 @@
   "pause_state": {
     "global_paused": false,
     "global_reason": null,
-    "platforms": {},
+    "platforms": {
+      "youtube": {
+        "paused_until_utc": "2026-12-01T09:44:29.729927+00:00",
+        "reason": "2 consecutive stuck posts (24h pause)"
+      }
+    },
     "last_profile_edit_utc": null,
-    "history": []
+    "history": [
+      {
+        "ts": "2026-11-30T09:44:29.729927+00:00",
+        "action": "pause_24h_youtube",
+        "until": "2026-12-01T09:44:29.729927+00:00"
+      }
+    ]
   },
   "stuck_state": {
-    "checked_at_utc": "2026-11-30T08:02:08.865150+00:00",
+    "checked_at_utc": "2026-11-30T09:44:29.300852+00:00",
     "platforms": {
       "instagram": {
         "total_evaluated": 0,
@@ -492,23 +503,37 @@
         "stuck_posts": []
       },
       "youtube": {
-        "total_evaluated": 1,
-        "stuck_count": 1,
-        "consecutive_stuck_tail": 1,
+        "total_evaluated": 3,
+        "stuck_count": 3,
+        "consecutive_stuck_tail": 3,
         "latest_is_stuck": true,
         "stuck_posts": [
           {
             "post_id": "GTA-001",
             "post_dt_utc": "2026-11-28T23:30:00+00:00",
-            "age_hours": 32.54,
+            "age_hours": 34.24,
             "views": 2,
+            "stuck": true
+          },
+          {
+            "post_id": "GTA-002",
+            "post_dt_utc": "2026-11-29T12:30:00+00:00",
+            "age_hours": 21.24,
+            "views": 18,
+            "stuck": true
+          },
+          {
+            "post_id": "GTA-003",
+            "post_dt_utc": "2026-11-29T23:30:00+00:00",
+            "age_hours": 10.24,
+            "views": 0,
             "stuck": true
           }
         ]
       }
     },
     "actions": [
-      "SINGLE_STUCK (youtube): Check IG Account Status / YT Studio first, delete original, repost once as fresh cut."
+      "PAUSE_24H: youtube has 3 stuck posts in a row -> pause youtube 24h, keep other running."
     ],
     "both_stuck_at_once": false
   },

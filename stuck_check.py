@@ -144,6 +144,9 @@ def apply_actions(
         return
 
     for plat, info in report["platforms"].items():
+        # Do not trigger automated pauses during warm-up phase (first 5 posts on channel)
+        if info["total_evaluated"] < 5:
+            continue
         if info["consecutive_stuck_tail"] >= 2:
             report["actions"].append(
                 f"PAUSE_24H: {plat} has {info['consecutive_stuck_tail']} stuck posts in a row -> pause {plat} 24h, keep other running."

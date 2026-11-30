@@ -86,7 +86,7 @@
 ---
 
 ### GTA-005 — @darkviperau (Cloud Auto-Cut)
-- **Date / Time (IST):** `2026-12-01T05:00:00+05:30` (queued)
+- **Date / Time (IST):** `2026-11-30T17:00:00+05:30` (queued for 5:00 PM today)
 - **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
 - **Source URL & Created At:** `https://www.twitch.tv/darkviperau` (`speedrun_highway_flip`)
 - **Credit:** `@darkviperau (Twitch)`
