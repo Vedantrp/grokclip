@@ -121,3 +121,5 @@
 - `2026-11-30` | `https://www.youtube.com/watch?v=Vl8O0TaqMwc` (`@gta_6_storm`) — Rejected: download failed: Command '['yt-dlp', '-o', '/tmp/cloud_scout_vhhnvml9/cand_1.mp4', 'https://www.youtube.com/watch?v=Vl8O0TaqMwc', '--no-warnings', '--quiet']' returned non-zero exit status 1.
 - `2026-11-30` | `https://www.youtube.com/watch?v=K7M-_wA5htM` (`@vynlivo`) — Rejected: download failed: Command '['yt-dlp', '-o', '/tmp/cloud_scout_vhhnvml9/cand_2.mp4', 'https://www.youtube.com/watch?v=K7M-_wA5htM', '--no-warnings', '--quiet']' returned non-zero exit status 1.
 - `2026-11-30` | `https://www.twitch.tv/baupenner/clip/KnottyCleanPanHoneyBadger-r0DL6UHZpihLicjf` (`@baupenner`) — Rejected: boring/weak (not a real bug/glitch/funny movement/mind-blowing moment)
+- `2026-11-30` | `https://www.twitch.tv/baupenner/clip/StormyBlatantHorseRitzMitz-H5PEb_fVHLkzETI8` (`@baupenner`) — Rejected: boring/weak (not a real bug/glitch/funny movement/mind-blowing moment)
+- `2026-11-30` | `https://www.twitch.tv/ironmouse/clip/DistinctApatheticPineappleSmoocherZ-YnbuHf2WWjXkSlDs` (`@ironmouse`) — Rejected: Not real GTA 6 (GTA V / FiveM)
