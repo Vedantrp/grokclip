@@ -1009,21 +1009,26 @@ def scout_verify_cut_one() -> str | None:
                 f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
                 f"CRITICAL COORDINATE GUIDE ({src_w}x{src_h}): The grid image shows bold yellow major lines (200px apart) "
                 "with white-on-black pixel numbers printed across the top (X) and left edge (Y), plus cyan 100px midlines.\n"
-                "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V / FiveM), VTuber avatar, sexual/NSFW, animal harm, "
-                "slurs, story ending spoiler, pre-edited vertical, or boring/weak (not a real car flip/crash/cop glitch/funny fail/speedrun fail).\n"
-                "VIRAL MOMENT TARGETS:\n"
-                "- Find the EXACT climax action peak frame: action_time (float, seconds into source video).\n"
-                "- hook1_text: ALL-CAPS Anton Bold Frame-1 Hook (e.g. 'GTA 6 SPEEDRUN GONE WRONG 💀', 'GTA 6 COP CAR SECRET', 'HE WAS ON WORLD RECORD PACE...').\n"
+                "MANDATORY VERIFICATION RULES:\n"
+                "1. visual_event_description: Describe in 1 factual sentence what physical action occurs on screen.\n"
+                "2. category: Must strictly classify into ONE of:\n"
+                "   ['car_launch_or_flying_physics', 'hilarious_physics_ragdoll', 'epic_stunt_crash', 'insane_cop_ai_disaster', 'game_breaking_bug', 'mundane_or_boring_gameplay']\n"
+                "3. HARD REJECTION: If category is 'mundane_or_boring_gameplay' (e.g. standard shooting/killing, normal driving, walking, chatting, streamer just chuckling at normal gameplay), you MUST set accept=false with reject_reason='boring normal gameplay'.\n"
+                "4. NO FAKE HOOKS: Do NOT call something a 'GLITCH' or 'BUG' in hook1_text or yt_title if there is no actual game bug or glitch on screen. The hook must match what actually happens!\n"
+                "5. REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V / FiveM), VTuber avatar, sexual/NSFW, animal harm, slurs, story ending spoiler, pre-edited vertical.\n"
+                "VIRAL MOMENT TARGETS (if accepted):\n"
+                "- action_time: float, peak climax impact/launch/disaster frame (seconds into source video).\n"
+                "- hook1_text: ALL-CAPS Anton Bold Frame-1 Hook matching the real visual event.\n"
                 "- hook2_text: 2.0s yellow pulse hook (default: 'WAIT FOR IT...').\n"
-                "- has_facecam: true if visible human streamer facecam. If true, facecam=[x, y, w, h] tightly around face. If false, facecam=null.\n"
+                "- has_facecam: true if visible human streamer facecam in stream.\n"
                 "- game: [x, y, w, h] of gameplay action (exclude borders).\n"
                 "- caption_hook: Punchy 1-line joke hook for IG/YT.\n"
                 "- yt_title: YouTube Shorts title (<70 chars).\n"
                 "- ig_first_comment: Engagement question.\n"
                 "Return JSON strictly:\n"
-                "{\"accept\": bool, \"reject_reason\": \"...\", \"action_time\": float, \"has_facecam\": bool, "
-                "\"facecam\": [x,y,w,h] or null, \"game\": [x,y,w,h], \"hook1_text\": \"...\", \"hook2_text\": \"...\", "
-                "\"caption_hook\": \"...\", \"yt_title\": \"...\", \"ig_first_comment\": \"...\"}"
+                "{\"accept\": bool, \"reject_reason\": \"...\", \"visual_event_description\": \"...\", \"category\": \"...\", "
+                "\"action_time\": float, \"has_facecam\": bool, \"facecam\": null, \"game\": [x,y,w,h], "
+                "\"hook1_text\": \"...\", \"hook2_text\": \"...\", \"caption_hook\": \"...\", \"yt_title\": \"...\", \"ig_first_comment\": \"...\"}"
             )
             media_payload: list[tuple[str, Path]] = [
                 ("image/jpeg", sheet_jpg),
@@ -1047,6 +1052,10 @@ def scout_verify_cut_one() -> str | None:
 
             if not plan.get("accept"):
                 append_reject(url, cand["broadcaster"], plan.get("reject_reason", "rejected by AI scout"))
+                continue
+
+            if str(plan.get("category", "")).lower() in ("mundane_or_boring_gameplay", "boring", "none"):
+                append_reject(url, cand["broadcaster"], "rejected by AI scout: mundane/boring gameplay without physics/glitch/disaster")
                 continue
 
             if not (plan.get("srt_cues")) and whisper_segs:
@@ -1132,8 +1141,8 @@ def scout_verify_cut_one() -> str | None:
                     "VERIFY:\n"
                     "1. Is the top Anton Bold text hook readable at the top in frame 1?\n"
                     "2. Is the gameplay action centered and visible without severe corruption?\n"
-                    "3. If facecam exists, is the bottom-right facecam overlay positioned cleanly?\n"
-                    "Pass=true unless the visual is black, completely corrupt, or unreadable.\n"
+                    "3. Does the payoff frame show a high-energy crash, catapult, ragdoll, glitch, or stunt disaster (NOT static/boring empty scene)?\n"
+                    "Reject (pass=false) if the action is boring, static, black, corrupt, or unreadable.\n"
                     "Return JSON: {\"pass\": bool, \"reason\": \"...\"}."
                 )
                 qa_res = call_ai_json(qa_prompt, media_files=qa_imgs)
