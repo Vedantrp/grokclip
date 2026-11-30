@@ -85,18 +85,18 @@
 
 ---
 
-### GTA-005 — @darkviperau (Cloud Auto-Cut)
+### GTA-005 — @saber2080 (Cloud Auto-Cut)
 - **Date / Time (IST):** `2026-11-30T17:00:00+05:30` (queued for 5:00 PM today)
 - **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
-- **Source URL & Created At:** `https://www.twitch.tv/darkviperau` (`speedrun_highway_flip`)
-- **Credit:** `@darkviperau (Twitch)`
-- **Proof Frame:** [GTA-005_proof.png](proof_frames/GTA-005_proof.png) (car catapult flip)
+- **Source URL & Created At:** `https://www.twitch.tv/saber2080/clip/SwissBrainyMagePraiseIt--wagbmYxyKsU1_2S` (`2026-11-30`)
+- **Credit:** `@saber2080 (Twitch)`
+- **Proof Frame:** [GTA-005_proof.png](proof_frames/GTA-005_proof.png) (mid-air barrel roll into pillar)
 - **Pillar / Experiment:** gta6_funny
 - **Send Test:** 
-- **Hook Text:** `"WORLD RECORD SPEEDRUN RUINED 💀"`
-- **YT Title:** `GTA 6 Speedrun: 1h 23m Run Destroyed by Bridge Divider 💀`
-- **Caption:** `DAY 3 - He was on 1:23:51 world record pace until the bridge divider had other plans 😭💀 Waited 13 years and the physics did THIS 💀 Follow for Day 4 👇`
-- **IG First Comment:** `Rate this bridge catapult from 1-10 💀👇`
+- **Hook Text:** `"IMMEDIATE KARMA IN GTA 6 💀"`
+- **YT Title:** `GTA 6 Immediate Karma: Highway Flip Into Bridge Pillar 💀`
+- **Caption:** `DAY 3 - He thought he had the cleanest overtake on the highway 😭💀 The physics said NOT TODAY 💀 Follow for Day 4 👇`
+- **IG First Comment:** `Rate this barrel roll crash from 1-10 💀👇`
 - **Live Links:** `IG: queued | YT: queued`
 
 ---
