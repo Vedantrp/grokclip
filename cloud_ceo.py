@@ -1018,6 +1018,12 @@ def scout_verify_cut_one() -> str | None:
                 RUN_NOTES.append(msg)
                 continue
 
+            if isinstance(plan, list):
+                plan = plan[0] if (plan and isinstance(plan[0], dict)) else {}
+            if not isinstance(plan, dict):
+                append_reject(url, cand["broadcaster"], "AI scout returned invalid JSON structure")
+                continue
+
             if not plan.get("accept"):
                 append_reject(url, cand["broadcaster"], plan.get("reject_reason", "rejected by AI scout"))
                 continue

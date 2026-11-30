@@ -209,9 +209,10 @@ def run_scheduled_publishes(
                     cmd.append("--ignore-spacing")
                 if dry_run:
                     cmd.append("--dry-run")
-                subprocess.run(cmd, check=False)
-                published_platforms_this_run.add("youtube")
-                triggered.append(f"{post_id}:youtube")
+                proc = subprocess.run(cmd)
+                if proc.returncode == 0:
+                    published_platforms_this_run.add("youtube")
+                    triggered.append(f"{post_id}:youtube")
             else:
                 print(f"{post_id} (youtube): waiting for YT_CLIENT_ID/SECRET/REFRESH_TOKEN secrets.")
 
@@ -245,9 +246,10 @@ def run_scheduled_publishes(
                     cmd.append("--ignore-spacing")
                 if dry_run:
                     cmd.append("--dry-run")
-                subprocess.run(cmd, check=False)
-                published_platforms_this_run.add("instagram")
-                triggered.append(f"{post_id}:instagram")
+                proc = subprocess.run(cmd)
+                if proc.returncode == 0:
+                    published_platforms_this_run.add("instagram")
+                    triggered.append(f"{post_id}:instagram")
             else:
                 print(f"{post_id} (instagram): waiting for IG_ACCESS_TOKEN secret.")
 
@@ -274,12 +276,23 @@ def main() -> None:
     subprocess.run([sys.executable, str(BASE_DIR / "stuck_check.py"), "--apply"], check=True)
     stuck_report = fp.load_json(STUCK_STATE_PATH, {"actions": [], "both_stuck_at_once": False})
 
-    # 3. LEARN & 4-7. SCOUT / VERIFY / CUT / QA (requires GEMINI_API_KEY)
-    learned_q = None if dry_run else ceo.run_learn_step()
-    queued_msg = None if dry_run else ceo.scout_verify_cut_one()
-
     # 8. SCHEDULE (05:00 & 18:00 IST slot windows, or on-demand force-post)
     published = run_scheduled_publishes(dry_run=dry_run, force_post=force_post)
+
+    # 3. LEARN & 4-7. SCOUT / VERIFY / CUT / QA (requires GEMINI_API_KEY)
+    learned_q = None
+    if not dry_run:
+        try:
+            learned_q = ceo.run_learn_step()
+        except Exception as exc:
+            print(f"Learn step warning: {exc}")
+
+    queued_msg = None
+    if not dry_run:
+        try:
+            queued_msg = ceo.scout_verify_cut_one()
+        except Exception as exc:
+            print(f"Scout step warning: {exc}")
 
     # 10. DASHBOARD
     subprocess.run([sys.executable, str(BASE_DIR / "dashboard_data.py")], check=True)
