@@ -141,14 +141,14 @@ def build_numbered_grid_image(raw_mp4: Path, ts: float, out_jpg: Path, src_w: in
 
 
 def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
-    """Transcribe speech locally with faster-whisper (tiny.en CPU, $0) via 16kHz PCM pipe."""
+    """Transcribe and translate speech to English with faster-whisper (tiny CPU, $0) via 16kHz PCM pipe."""
     global _WHISPER_MODEL, _WHISPER_FAILED
     if _WHISPER_FAILED:
         return []
     try:
         if _WHISPER_MODEL is None:
             from faster_whisper import WhisperModel
-            _WHISPER_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
+            _WHISPER_MODEL = WhisperModel("tiny", device="cpu", compute_type="int8")
         try:
             import numpy as np
             pcm = subprocess.check_output(
@@ -158,7 +158,7 @@ def transcribe_audio_segments(audio_path: Path) -> list[dict[str, Any]]:
             audio_input: Any = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
         except Exception:
             audio_input = str(audio_path)
-        segs, _ = _WHISPER_MODEL.transcribe(audio_input, vad_filter=True)
+        segs, _ = _WHISPER_MODEL.transcribe(audio_input, task="translate", vad_filter=True)
         out = []
         for s in segs:
             txt = (s.text or "").strip()
@@ -347,6 +347,10 @@ NSFW_BLOCK_RE = re.compile(
 )
 SPOILER_BLOCK_RE = re.compile(
     r"\b(ending|true ending|final mission|finale|dies|killed|leak|leaked|datamine|credits)\b",
+    flags=re.IGNORECASE,
+)
+INDIAN_CREATOR_RE = re.compile(
+    r"\b(techno.?gamerz|carryislive|carryminati|mythpat|live.?insaan|beast.?boy.?shub|total.?gaming|scoutop|mortal|rawknee|gyan.?gaming|dynamo|hindustan|chapati|hindi|indian)\b",
     flags=re.IGNORECASE,
 )
 
@@ -730,19 +734,27 @@ def fetch_twitch_24h_gta6_clips(limit: int = 30) -> list[dict[str, Any]]:
 
 
 def fetch_youtube_today_gta6_clips(limit: int = 24) -> list[dict[str, Any]]:
-    """Query YouTube (<4min) for fresh GTA 6 bugs, glitches, funny moments & mind-blowing clips."""
+    """Query YouTube (<4min) for fresh GTA 6 funny moments & glitches, focusing mainly on Indian YouTubers."""
     queries = [
+        "techno gamerz gta 6 funny moments",
+        "carryislive gta 6 funny",
+        "mythpat gta 6 funny",
+        "live insaan gta 6 funny",
+        "beast boy shub gta 6 funny",
+        "total gaming gta 6 funny moments",
+        "scoutop gta 6 funny moments",
+        "rawknee games gta 6 funny",
+        "gta 6 funny moments hindi",
+        "gta 6 indian streamer funny clip",
         "gta 6 glitch bug funny",
         "gta 6 funny moments physics",
-        "gta 6 crazy insane moment clip",
-        "gta 6 clip",
     ]
     today_iso = dt.datetime.now(dt.timezone.utc).isoformat()
     results: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
 
     for sp_code in ("EgYIAhABGAE%3D", "EgYIAxABGAE%3D"):  # Today <4m, then This Week <4m if needed
-        if len(results) >= 6:
+        if len(results) >= limit:
             break
         for q in queries:
             search_url = f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}&sp={sp_code}"
@@ -906,11 +918,31 @@ def scout_verify_cut_one() -> str | None:
 
     seen = already_seen_sources()
     bug_re = re.compile(r"\b(bug|glitch|physics|funny|insane|crazy|mind.?blow|fail|broken|wtf|launch|fling|ragdoll|karma|chase|stunt)\b", re.I)
-    tw_cands.sort(key=lambda c: (bool(bug_re.search(c.get("title", ""))), int(c.get("views") or 0)), reverse=True)
-    yt_cands.sort(key=lambda c: (bool(bug_re.search(c.get("title", ""))), int(c.get("views") or 0)), reverse=True)
+    indian_re = re.compile(
+        r"\b(techno.?gamerz|carryislive|carryminati|mythpat|live.?insaan|beast.?boy.?shub|total.?gaming|scoutop|mortal|rawknee|gyan.?gaming|dynamo|hindustan|chapati|hindi|indian)\b",
+        re.I,
+    )
+    tw_cands.sort(
+        key=lambda c: (
+            bool(indian_re.search(f"{c.get('broadcaster', '')} {c.get('title', '')}")),
+            bool(bug_re.search(c.get("title", ""))),
+            int(c.get("views") or 0),
+        ),
+        reverse=True,
+    )
+    yt_cands.sort(
+        key=lambda c: (
+            bool(indian_re.search(f"{c.get('broadcaster', '')} {c.get('title', '')}")),
+            bool(bug_re.search(c.get("title", ""))),
+            int(c.get("views") or 0),
+        ),
+        reverse=True,
+    )
 
-    # Prioritize Twitch clips first because they download reliably with 0 bot checks on datacenter runners
-    candidates: list[dict[str, Any]] = list(tw_cands) + list(yt_cands)
+    # Focus mainly on Indian YouTubers: sort Indian creators to the very top, followed by YouTube then Twitch
+    indian_cands = [c for c in (yt_cands + tw_cands) if indian_re.search(f"{c.get('broadcaster', '')} {c.get('title', '')}")]
+    other_cands = [c for c in (yt_cands + tw_cands) if not indian_re.search(f"{c.get('broadcaster', '')} {c.get('title', '')}")]
+    candidates: list[dict[str, Any]] = indian_cands + other_cands
 
     eligible_count = sum(
         1 for c in candidates if c["url"] not in seen and 14 <= float(c.get("duration") or 0) <= 65
@@ -1002,9 +1034,19 @@ def scout_verify_cut_one() -> str | None:
                 f"[{s['start']:.2f}-{s['end']:.2f}] {s['text']}" for s in whisper_segs
             ) or "(no speech detected or ASR skipped)"
 
+            is_cand_indian = bool(indian_re.search(f"{cand.get('broadcaster', '')} {title}"))
+            creator_note = (
+                f"\nCREATOR CONTEXT: @{cand['broadcaster']} is a popular Indian gaming creator. "
+                "Any Hindi/Hinglish speech was translated by Whisper to English subtitles. "
+                "Focus on the hilarious roast, scream, shock reaction, or comedic punchline!\n"
+                if is_cand_indian
+                else ""
+            )
+
             prompt = (
                 f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip from @{cand['broadcaster']} ('{title}') "
                 "for a GTA 6 viral shorts/reels channel (@VICE6CLIPS.GAMING).\n"
+                f"{creator_note}"
                 "GOAL: Output a 100% original hilarious comedy short (15s to 55s, up to 1 minute max) with PERFECT COMIC TIMING (setup -> rising tension -> hilarious fail/glitch -> streamer reaction/punchline).\n"
                 f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
                 f"CRITICAL COORDINATE GUIDE ({src_w}x{src_h}): The grid image shows bold yellow major lines (200px apart) "
@@ -1216,12 +1258,19 @@ def scout_verify_cut_one() -> str | None:
             is_part2 = (post_num % 2 == 0)
             part_str = " (PART 2)" if is_part2 else ""
 
+            is_cand_indian = bool(indian_re.search(f"{cand.get('broadcaster', '')} {cand.get('title', '')}"))
+            if is_cand_indian:
+                b_tag = re.sub(r"[^a-zA-Z0-9]", "", cand["broadcaster"]).lower()
+                tag_line = f"#{b_tag} #technogamerz #carryislive #indiangaming #gamingindia #gta6 #gtavi #vice6clips" if b_tag else "#technogamerz #carryislive #indiangaming #gamingindia #gta6 #gtavi #vice6clips"
+            else:
+                tag_line = "#gta6 #gtavi #gta6clips #vice6clips #gaming"
+
             full_caption = (
                 f"DAY {day_num}{part_str} - {caption_hook} 😭 "
                 f"Waited 13 years and they did THIS 💀 "
                 f"Follow for Day {next_day} 👇\n\n"
                 f"Credit: @{cand['broadcaster']} ({src_plat})\n"
-                f"#gta6 #gtavi #gta6clips #vice6clips #gaming"
+                f"{tag_line}"
             )
             try:
                 fp.validate_text_rules(full_caption, yt_title, ig_first_comment, ["instagram", "youtube"])
