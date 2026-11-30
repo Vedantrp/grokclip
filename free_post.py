@@ -304,6 +304,15 @@ def upload_youtube_api(
     return {"video_id": vid_id, "url": f"https://www.youtube.com/shorts/{vid_id}" if vid_id else None}
 
 
+def _meta_fetch_json(req: urllib.request.Request, timeout: int = 30) -> dict:
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Meta API error (HTTP {exc.code}): {body}") from None
+
+
 def upload_instagram_api(
     ig_user_id: str,
     video_path: Path,
@@ -340,8 +349,7 @@ def upload_instagram_api(
             }
         ).encode("utf-8")
         init_req = urllib.request.Request(f"{host}/{ig_user_id}/media", data=params, method="POST")
-        with urllib.request.urlopen(init_req, timeout=30) as resp:
-            init_data = json.loads(resp.read().decode("utf-8"))
+        init_data = _meta_fetch_json(init_req, timeout=30)
         container_id = init_data.get("id")
         if not container_id:
             raise RuntimeError("Instagram container init failed.")
@@ -358,8 +366,7 @@ def upload_instagram_api(
             }
         ).encode("utf-8")
         init_req = urllib.request.Request(f"{host}/{ig_user_id}/media", data=params, method="POST")
-        with urllib.request.urlopen(init_req, timeout=30) as resp:
-            init_data = json.loads(resp.read().decode("utf-8"))
+        init_data = _meta_fetch_json(init_req, timeout=30)
         container_id = init_data.get("id")
         if not container_id:
             raise RuntimeError("Instagram container init failed.")
@@ -375,8 +382,7 @@ def upload_instagram_api(
             }
         ).encode("utf-8")
         init_req = urllib.request.Request(f"{host}/{ig_user_id}/media", data=params, method="POST")
-        with urllib.request.urlopen(init_req, timeout=30) as resp:
-            init_data = json.loads(resp.read().decode("utf-8"))
+        init_data = _meta_fetch_json(init_req, timeout=30)
         container_id = init_data.get("id")
         upload_uri = init_data.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v21.0/{container_id}"
         if not container_id:
@@ -388,8 +394,12 @@ def upload_instagram_api(
         up_req.add_header("offset", "0")
         up_req.add_header("file_size", str(len(raw_bytes)))
         up_req.add_header("Content-Type", "application/octet-stream")
-        with urllib.request.urlopen(up_req, timeout=300) as resp:
-            _ = resp.read()
+        try:
+            with urllib.request.urlopen(up_req, timeout=300) as resp:
+                _ = resp.read()
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Instagram binary upload failed (HTTP {exc.code}): {body}") from None
 
     # Poll until FINISHED
     for _ in range(30):
@@ -397,8 +407,8 @@ def upload_instagram_api(
             f"{host}/{container_id}"
             f"?fields=status_code,status&access_token={urllib.parse.quote(token)}"
         )
-        with urllib.request.urlopen(st_url, timeout=30) as resp:
-            st = json.loads(resp.read().decode("utf-8"))
+        st_req = urllib.request.Request(st_url)
+        st = _meta_fetch_json(st_req, timeout=30)
         code = st.get("status_code")
         if code == "FINISHED":
             break
@@ -411,16 +421,17 @@ def upload_instagram_api(
     # Publish Reel
     pub_data = urllib.parse.urlencode({"creation_id": container_id, "access_token": token}).encode("utf-8")
     pub_req = urllib.request.Request(f"{host}/{ig_user_id}/media_publish", data=pub_data, method="POST")
-    with urllib.request.urlopen(pub_req, timeout=30) as resp:
-        pub = json.loads(resp.read().decode("utf-8"))
+    pub = _meta_fetch_json(pub_req, timeout=30)
     media_id = pub.get("id")
 
     # Optional first comment
     if media_id and ig_first_comment:
         cmt_data = urllib.parse.urlencode({"message": ig_first_comment, "access_token": token}).encode("utf-8")
         cmt_req = urllib.request.Request(f"{host}/{media_id}/comments", data=cmt_data, method="POST")
-        with urllib.request.urlopen(cmt_req, timeout=30) as resp:
-            _ = resp.read()
+        try:
+            _ = _meta_fetch_json(cmt_req, timeout=30)
+        except Exception as exc:
+            print(f"Warning: First comment failed: {exc}", file=sys.stderr)
 
     return {"media_id": media_id, "container_id": container_id, "ig_login": ig_login}
 
@@ -630,6 +641,10 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        print(f"BLOCKED: HTTP {exc.code} - {err_body}", file=sys.stderr)
+        sys.exit(1)
     except Exception as exc:
         print(f"BLOCKED: {exc}", file=sys.stderr)
         sys.exit(1)
