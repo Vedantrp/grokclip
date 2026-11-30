@@ -134,6 +134,22 @@
 
 ---
 
+### GTA-008 — @vegetta777 (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-02T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/vegetta777/clip/EmpathicPrettiestTireTebowing-TluHG55HMiEOoLSV` (`2026-11-29T16:34:00Z`)
+- **Credit:** `@vegetta777 (Twitch)`
+- **Proof Frame:** [GTA-008_proof.png](proof_frames/GTA-008_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Beach Brawl: He Knocked Them Out! 😂`
+- **Caption:** `DAY 4 (PART 2) - He really said 'let's go' and meant it. 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 5 👇`
+- **IG First Comment:** `Rate this beach brawler 1-10! 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -213,3 +229,10 @@
 - `2026-11-30` | `https://www.youtube.com/watch?v=-GP6mgbAnJ8` (`@beeru`) — Rejected: download failed: ERROR: [youtube] -GP6mgbAnJ8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-11-30` | `https://www.youtube.com/watch?v=vhnC0Ub_A_8` (`@rajkumarmaurya`) — Rejected: download failed: ERROR: [youtube] vhnC0Ub_A_8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-11-30` | `https://www.youtube.com/watch?v=iSMQl58gyK8` (`@aividz`) — Rejected: download failed: ERROR: [youtube] iSMQl58gyK8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=n7c2330Ra2w` (`@viceclips`) — Rejected: download failed: ERROR: [youtube] n7c2330Ra2w: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=LwmkBdR_tWg` (`@strandak`) — Rejected: download failed: ERROR: [youtube] LwmkBdR_tWg: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=mPO7uSoaBRY` (`@creator`) — Rejected: download failed: ERROR: [youtube] mPO7uSoaBRY: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=uIWfpN1SWr4` (`@creator`) — Rejected: download failed: ERROR: [youtube] uIWfpN1SWr4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.twitch.tv/ohnepixel/clip/WildDeliciousStarVoteNay-wqeCzYPrB53PbXMg` (`@ohnepixel`) — Rejected: boring normal gameplay
+- `2026-11-30` | `https://www.twitch.tv/ironmouse/clip/NurturingNastyOilUncleNox-lQuORqwPuYP08MN3` (`@ironmouse`) — Rejected: QA failed: The action/payoff frames (3 and 4) are mostly static, blurry, or black screens without any visible high-energy crash, ragdoll, or comedic fail. The scene is too dark and lacks the required dynamic gameplay action to be considered a viral comedic clip.
+- `2026-11-30` | `https://www.twitch.tv/chloeyummyyy/clip/SmellyHardCrabKappaPride-ltjnMUTJWLcKNa3m` (`@chloeyummyyy`) — Rejected: boring normal gameplay
