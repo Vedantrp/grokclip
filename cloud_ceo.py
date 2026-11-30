@@ -909,13 +909,8 @@ def scout_verify_cut_one() -> str | None:
     tw_cands.sort(key=lambda c: (bool(bug_re.search(c.get("title", ""))), int(c.get("views") or 0)), reverse=True)
     yt_cands.sort(key=lambda c: (bool(bug_re.search(c.get("title", ""))), int(c.get("views") or 0)), reverse=True)
 
-    # Interleave YouTube + Twitch so both platforms get scouted every cycle
-    candidates: list[dict[str, Any]] = []
-    for i in range(max(len(tw_cands), len(yt_cands))):
-        if i < len(yt_cands):
-            candidates.append(yt_cands[i])
-        if i < len(tw_cands):
-            candidates.append(tw_cands[i])
+    # Prioritize Twitch clips first because they download reliably with 0 bot checks on datacenter runners
+    candidates: list[dict[str, Any]] = list(tw_cands) + list(yt_cands)
 
     eligible_count = sum(
         1 for c in candidates if c["url"] not in seen and 14 <= float(c.get("duration") or 0) <= 65
@@ -928,7 +923,7 @@ def scout_verify_cut_one() -> str | None:
         tmp_dir = Path(tmp)
         checked = 0
         for cand in candidates:
-            if checked >= 3:
+            if checked >= 8:
                 break
             url = cand["url"]
             title = cand["title"]
