@@ -118,6 +118,22 @@
 
 ---
 
+### GTA-007 — @baupenner (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-01T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/baupenner/clip/RealProudCockroachHoneyBadger-zsX3PNJRgXXCxj9M` (`2026-11-30T11:12:09Z`)
+- **Credit:** `@baupenner (Twitch)`
+- **Proof Frame:** [GTA-007_proof.png](proof_frames/GTA-007_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Helicopter Crash: Pilot vs Physics`
+- **Caption:** `DAY 4 - He said 'I swear' right before the helicopter said 'I explode' 💥 😭 Waited 13 years and they did THIS 💀 Follow for Day 5 👇`
+- **IG First Comment:** `Rate this landing 1-10 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -181,3 +197,4 @@
 - `2026-11-30` | `https://www.youtube.com/watch?v=8D7kNqyXPXk` (`@creator`) — Rejected: download failed: ERROR: [youtube] 8D7kNqyXPXk: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-11-30` | `https://www.youtube.com/watch?v=V2yyKaJiAfo` (`@creator`) — Rejected: download failed: ERROR: [youtube] V2yyKaJiAfo: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-11-30` | `https://www.youtube.com/watch?v=_eKLP0NLMg8` (`@creator`) — Rejected: download failed: ERROR: [youtube] _eKLP0NLMg8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.twitch.tv/baupenner/clip/ComfortableCutePeppermintPJSalt-1HWGV4GIcMRsfTd5` (`@baupenner`) — Rejected: boring normal gameplay
