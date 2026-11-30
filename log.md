@@ -150,6 +150,22 @@
 
 ---
 
+### GTA-009 — @yourragegaming (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-01T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/yourragegaming/clip/ClearSpunkyJamYouWHY-KqvYnFHRsAlN6nld` (`2026-11-30T10:47:36Z`)
+- **Credit:** `@yourragegaming (Twitch)`
+- **Proof Frame:** [GTA-009_proof.png](proof_frames/GTA-009_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Streamer Gets Wasted by a Smoking Car 😭`
+- **Caption:** `DAY 5 - The car was smoking a little sig... and then it was over 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 6 👇`
+- **IG First Comment:** `What's the worst way you've died in GTA 6? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -254,3 +270,5 @@
 - `2026-12-01` | `https://www.youtube.com/watch?v=9WAZ8qm8ssY` (`@creator`) — Rejected: download failed: ERROR: [youtube] 9WAZ8qm8ssY: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-01` | `https://www.twitch.tv/nickeh30/clip/InexpensiveAlluringWebChefFrank-LdC22UryYV712Jic` (`@nickeh30`) — Rejected: title blocked by NSFW/spoiler filter
 - `2026-12-01` | `https://www.twitch.tv/anyme023/clip/TsundereCrowdedSeahorsePartyTime--jl6jYFkH4giYeKt` (`@anyme023`) — Rejected: QA failed: The action/payoff frames (frames 2 and 3) are mostly black or dark red static/corruption with the text 'MORTE' (death), failing to show a clear, high-energy crash, ragdoll, or stunt disaster as required. The gameplay is obscured and the scene is effectively static/boring in the final frames.
+- `2026-12-01` | `https://www.youtube.com/watch?v=6vKxVNab_LY` (`@redcapgaming`) — Rejected: download failed: ERROR: [youtube] 6vKxVNab_LY: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-01` | `https://www.twitch.tv/happydies/clip/NiceBashfulAlbatrossOSsloth-wlaz4H8tGS1f0mUh` (`@happydies`) — Rejected: boring normal gameplay
