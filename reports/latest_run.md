@@ -1,9 +1,9 @@
-# Cloud CEO Run — 2026-11-30 23:37 IST
+# Cloud CEO Run — 2026-12-01 01:35 IST
 - **Quiet Hours:** Yes (23:00-07:00 IST) | **Critical Alert:** False
 - **Published this run:** None
 - **Synced newly-live rows:** 0
-- **Learn question:** Skipped / already logged today
+- **Learn question:** Will placing a GTA 6 keyword in the first‑frame hook increase Instagram Sends/Reach and YouTube Viewed % compared to a generic hook?
 - **Scout/Cut:** None queued this cycle
 - **Cleanup:** Nothing expired
 - **Stuck actions:** All clean
-- **Model / Notes:** groq:qwen/qwen3.8-27b (keys=GROQ_API_KEY) | Scout checked 10 of 45 candidates; 0 approved
+- **Model / Notes:** groq:qwen/qwen3.8-27b (keys=GROQ_API_KEY) | AI inspect error on https://www.twitch.tv/blexinfinity/clip/DoubtfulSuperChowderUWot-U4T2WmKL3-qkmgZ4: groq HTTP 400 (llama-3.2-11b-vision-preview): {"error":{"message":"The model `llama-3.2-11b-vision-preview` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a r; groq HTTP 429 (qwen/qwen3.8-27b): {"error":{"message":"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7z1cg6meb3raxxyvd55d5aw` service tier `on_demand` on tokens per day (TPD): Limit 200000; groq HTTP 400 (llama-3.2-90b-vision-preview): {"error":{"message":"The model `llama-3.2-90b-vision-preview` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a r; AI inspect error on https://www.twitch.tv/bigpuffer/clip/SwissBlushingJellyfishPunchTrees-CLrCcD--jmXV5Gjn: groq HTTP 400 (llama-3.2-11b-vision-preview): {"error":{"message":"The model `llama-3.2-11b-vision-preview` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a r; groq HTTP 429 (qwen/qwen3.8-27b): {"error":{"message":"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m7z1cg6meb3raxxyvd55d5aw` service tier `on_demand` on tokens per day (TPD): Limit 200000; groq HTTP 400 (llama-3.2-90b-vision-preview): {"error":{"message":"The model `llama-3.2-90b-vision-preview` has been decommissioned and is no longer supported. Please refer to https://console.groq.com/docs/deprecations for a r; Scout checked 9 of 45 candidates; 0 approved

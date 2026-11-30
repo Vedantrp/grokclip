@@ -38,3 +38,8 @@
 - **Question:** Will placing a GTA 6 keyword in the first‑frame hook increase Instagram Sends/Reach and YouTube Viewed % compared to a generic hook?
 - **Finding:** Early‑frame GTA 6 keywords are theorised to improve IG algorithmic relevance, boosting material‑edit signals that drive Sends/Reach (UNVERIFIED for this niche). On YouTube, a clear GTA 6 cue in the first 2 seconds signals relevance to the seed audience, which should raise Viewed % and APV by increasing initial watch‑through (UNVERIFIED).
 - **Action:** Run EXP‑R1: create two 15‑second variants (keyword‑first‑frame vs generic hook), post 6 paired reels on Instagram and 6 paired Shorts on YouTube at identical slots, measure IG Sends/Reach and YT Viewed % over 24 h; if any arm trails ≥20 % after 6 pairs, pause that variant.
+
+## 2026-12-01 — Cloud Research Pass
+- **Question:** Will placing a GTA 6 keyword in the first‑frame hook increase Instagram Sends/Reach and YouTube Viewed % compared to a generic hook?
+- **Finding:** Early‑frame GTA 6 keywords are theorised to boost IG algorithmic relevance via material‑edit signals, potentially raising Sends/Reach (UNVERIFIED for this niche). On YouTube, a clear GTA 6 cue in the first 2 seconds may signal relevance to the seed audience, improving Viewed % and APV through higher initial watch‑through (UNVERIFIED). The hypothesis aligns with Berger & Milkman arousal theory, but benign‑violation humor effects remain untested.
+- **Action:** Run EXP‑R1: create two 15‑second variants (keyword‑first‑frame vs generic hook), post 6 paired reels on Instagram and 6 paired Shorts on YouTube at identical slots, measure IG Sends/Reach and YT Viewed % over 24 h; if any arm trails ≥20 % after 6 pairs, pause that variant.
