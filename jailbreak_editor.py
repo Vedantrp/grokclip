@@ -252,8 +252,8 @@ def build_jailbreak_reel(
             # Trim raw input to action window
             f"[0:v]trim=start={t_trim_start:.3f}:duration={reel_duration:.3f},setpts=PTS-STARTPTS[v_raw]",
             "[v_raw]split=2[v_bg_in][v_fg_in]",
-            # Ambient blurred 9:16 background
-            "[v_bg_in]scale=270:480,boxblur=10:2,scale=1080:1920,eq=brightness=-0.12[v_bg]",
+            # Ambient blurred 9:16 background (uniform crop to 9:16, no aspect distortion, square pixels)
+            "[v_bg_in]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:5,setsar=1,eq=brightness=-0.15[v_bg]",
             # Centered gameplay action with 10% tighter crop
             f"[v_fg_in]crop={cgw}:{cgh}:{cgx}:{cgy},scale=1080:-2,setsar=1[v_fg]",
             "[v_bg][v_fg]overlay=(W-w)/2:(H-h)/2[v_canvas]",
@@ -277,8 +277,8 @@ def build_jailbreak_reel(
             f"[v_jailbreak][3:v]overlay=0:180:enable='between(t,0,2.200)'[v_hook1]",
             # Overlay Hook 2 (2.2s - 5.5s) pulsing yellow
             f"[v_hook1][4:v]overlay=0:220:enable='between(t,2.200,5.500)'[v_hook2]",
-            # Overlay Watermark top-right
-            f"[v_hook2][5:v]overlay=W-w-35:75[v_out]",
+            # Overlay Watermark top-right and force square pixels + 9:16 display ratio
+            f"[v_hook2][5:v]overlay=W-w-35:75,setsar=1,setdar=9/16[v_out]",
         ])
 
         # Audio stream: pure original clip audio trimmed to match
@@ -313,6 +313,7 @@ def build_jailbreak_reel(
             "-x264opts", "bframes=2:rc-lookahead=10:sync-lookahead=0",
             "-crf", "18",
             "-pix_fmt", "yuv420p",
+            "-aspect", "9:16",
             "-r", "30",
             "-c:a", "aac",
             "-b:a", "192k",
