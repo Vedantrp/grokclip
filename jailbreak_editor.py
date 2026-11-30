@@ -67,12 +67,22 @@ def render_hook_card(
     im = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(im)
 
-    font = ImageFont.truetype(str(font_path), font_size) if font_path.exists() else ImageFont.load_default()
+    try:
+        font = ImageFont.truetype(str(font_path), font_size) if font_path.exists() else ImageFont.load_default()
+    except Exception:
+        font = ImageFont.load_default()
     emoji_font = None
     for ef in ["C:/Windows/Fonts/seguiemj.ttf", "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"]:
         if Path(ef).exists():
-            emoji_font = ImageFont.truetype(ef, int(font_size * 0.85))
-            break
+            try:
+                emoji_font = ImageFont.truetype(ef, int(font_size * 0.85))
+                break
+            except Exception:
+                try:
+                    emoji_font = ImageFont.truetype(ef, 109)
+                    break
+                except Exception:
+                    emoji_font = None
 
     words = text.split()
     lines: list[str] = []
@@ -144,7 +154,10 @@ def create_pip_mask_and_border(w: int, h: int, radius: int, border_px: int, out_
 def render_watermark(out_png: Path, font_path: Path) -> Path:
     im = Image.new("RGBA", (380, 60), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(str(font_path), 16) if font_path.exists() else ImageFont.load_default()
+    try:
+        f = ImageFont.truetype(str(font_path), 16) if font_path.exists() else ImageFont.load_default()
+    except Exception:
+        f = ImageFont.load_default()
     d.text((10, 10), "VICE6CLIPS.GAMING", font=f, fill=(255, 255, 255, int(255 * 0.18)))
     im.save(out_png)
     return out_png

@@ -942,15 +942,32 @@ def scout_verify_cut_one() -> str | None:
 
             checked += 1
             raw_mp4 = tmp_dir / f"cand_{checked}.mp4"
-            dl_cmd = ["yt-dlp", "-o", str(raw_mp4), url, "--no-warnings", "--quiet"]
+            dl_cmd = ["yt-dlp", "-o", str(raw_mp4), url, "--no-warnings", "--merge-output-format", "mp4"]
             if "youtu" in url:
-                dl_cmd.extend(["--extractor-args", "youtube:player_client=android"])
+                dl_cmd.extend(["--extractor-args", "youtube:player_client=android,ios,web"])
             try:
-                subprocess.run(
+                proc = subprocess.run(
                     dl_cmd,
-                    check=True,
+                    capture_output=True,
+                    text=True,
                     timeout=60,
                 )
+                if proc.returncode != 0:
+                    # Fallback without custom extractor args if it failed
+                    proc = subprocess.run(
+                        ["yt-dlp", "-o", str(raw_mp4), url, "--no-warnings", "--merge-output-format", "mp4"],
+                        capture_output=True,
+                        text=True,
+                        timeout=60,
+                    )
+                if not raw_mp4.exists():
+                    matches = list(tmp_dir.glob(f"cand_{checked}.*"))
+                    if matches and matches[0].suffix.lower() in [".mp4", ".mkv", ".webm", ".mov"]:
+                        raw_mp4 = matches[0]
+                if proc.returncode != 0 and not raw_mp4.exists():
+                    err_msg = (proc.stderr or proc.stdout or "process failed").strip()[:180]
+                    append_reject(url, cand["broadcaster"], f"download failed: {err_msg}")
+                    continue
             except Exception as exc:
                 append_reject(url, cand["broadcaster"], f"download failed: {exc}")
                 continue
