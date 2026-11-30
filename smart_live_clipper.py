@@ -32,16 +32,58 @@ IST_TZ = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 ACTION_KEYWORDS = re.compile(
     r"\b(police|cop|cops|chopper|helicopter|rocket|rpg|blast|explosion|crash|crashed|die|died|kill|killed|"
-    r"car|bike|flew|flying|fall|falling|glitch|bug|fail|stunt|jump|flip|shoot|shooting|chase|"
-    r"bhai|mar gaya|arrey|bhago|bachao|thok|gaya|omg|wtf|no way|laugh|screaming|shouting|busted|wasted)\b",
+    r"flew|flying|fall|falling|glitch|bug|fail|stunt|flip|shoot|shooting|chase|"
+    r"mar gaya|arrey|bhago|bachao|thok diya|omg|wtf|no way|busted|wasted|ragdoll)\b",
     re.I,
 )
 
 BORING_KEYWORDS = re.compile(
     r"\b(shower|bathroom|toilet|balcony|bedroom|sleep|sleeping|coffee|tea|routine|menu|settings|"
-    r"door|walk|walking|stroll|elevator|reception|hotel room|closet)\b",
+    r"door|walk|walking|stroll|elevator|reception|hotel room|closet|sweetie|gardener|attitude|pablo|"
+    r"tutorial|press right|press left|mission passed|cutscene|sit down|stand up|loading|dialogue|"
+    r"hand in front|right hand|left side)\b",
     re.I,
 )
+
+FREAKOUT_KEYWORDS = re.compile(
+    r"\b(mar gaya|mar gya|arrey|aree|bachao|bacha|omg|oh my god|wtf|what the fuck|no way|holy shit|"
+    r"bhai bhai|kya tha|ye kya|hassi|hasi|laugh|has raha|has rahe|scream|screaming|shouting|"
+    r"thok diya|gaya kaam se|chhat se|bawaal|dikh gaya|darr gaya|lag gaye)\b",
+    re.I,
+)
+
+HOOK_PRESETS = {
+    "air_combat": [
+        ("LUCIA VS ATTACK HELICOPTER 💥", "HE ACCIDENTALLY STARTED A WAR 💀"),
+        ("SHREEMAN VS MILITARY CHOPPER 🚁", "THIS ESCALATED WAY TOO FAST 💀"),
+        ("GTA 6 RPG COMBAT IS UNHINGED 💥", "BRO DID NOT EXPECT THIS 😭"),
+    ],
+    "police_chase": [
+        ("SHREEMAN VS 5 STAR POLICE CHASE 🚔", "THE GETAWAY PLAN DID NOT WORK 💀"),
+        ("VICE CITY COPS DO NOT PLAY AROUND 🚔", "THE ENDING WAS UNEXPECTED 😭"),
+        ("WORST GETAWAY DRIVER IN GTA 6 💀", "COPS SURROUNDED HIM IN 10 SECONDS 🚔"),
+    ],
+    "crash_disaster": [
+        ("CLEANEST GTA 6 OVERTAKE FAIL 💀", "THE PHYSICS WERE NOT READY 😭"),
+        ("GTA 6 PHYSICS LAUNCHED HIM INTO ORBIT 🚀", "HOW DID HE FLY ACROSS THE MAP 💀"),
+        ("DRIVING AT 200 MPH GONE WRONG 🚗💨", "THE RAGDOLL PHYSICS HIT DIFFERENT 😭"),
+    ],
+    "game_bug": [
+        ("GTA 6 PHYSICS ENGINE BROKE 😭💀", "WHAT JUST HAPPENED HERE... 💀"),
+        ("ROCKSTAR PLEASE EXPLAIN THIS 💀", "THE GLITCH WAS TOO PERSONAL 😭"),
+        ("GTA 6 BEFORE PATCH UPDATES 💀", "THE CAR ENTERED THE 4TH DIMENSION 😭"),
+    ],
+    "streamer_reaction": [
+        ("SHREEMAN'S REACTION IS UNREAL 😭💀", "HIS SOUL LEFT HIS BODY 💀"),
+        ("SHREEMAN LOST HIS MIND IN GTA 6 💀", "THE COMEDIC TIMING IS UNMATCHED 😭"),
+        ("BRO WAS FIGHTING FOR HIS LIFE 😭", "RATE THIS REACTION FROM 1-10 💀"),
+    ],
+    "action_gameplay": [
+        ("SHREEMAN'S GTA 6 TIMING IS WILD 💀", "HE TRIED TO BE A HERO 😭"),
+        ("CHAOS UNLOCKED IN VICE CITY 💀", "WATCH TILL THE REACTION 👇"),
+        ("ONLY SHREEMAN COULD DO THIS IN GTA 6 😭", "THE DISASTER WAS INEVITABLE 💀"),
+    ],
+}
 
 
 def get_live_m3u8() -> tuple[str | None, str | None]:
@@ -109,103 +151,101 @@ def analyze_audio_profile(mp3_path: Path, dur: float) -> tuple[float, float, flo
         return dur * 0.5, -20.0, -35.0
 
 
-def evaluate_worth_clipping(transcript: str, peak_rms: float, mean_rms: float, dur: float) -> tuple[bool, str, str, str, str]:
+def evaluate_worth_clipping(transcript: str, peak_rms: float, mean_rms: float, dur: float, chunk_idx: int = 1) -> tuple[bool, str, str, str, str]:
     """Evaluate if chunk is genuinely worth clipping.
     
     Returns (accepted, reason, event_type, hook1, hook2).
     """
-    has_action = bool(ACTION_KEYWORDS.search(transcript))
-    has_boring = bool(BORING_KEYWORDS.search(transcript))
+    lower = transcript.lower()
+    has_boring = bool(BORING_KEYWORDS.search(lower))
     rms_spike = peak_rms - mean_rms
 
-    lower = transcript.lower()
+    if has_boring:
+        return False, "mundane cutscene/dialogue/room detected", "boring", "", ""
+
+    event_type = None
+    reason = ""
 
     # Rule 1: Helicopter / Aircraft / Explosives
     if any(k in lower for k in ("helicopter", "chopper", "rpg", "rocket", "explosion", "blast")):
-        return (
-            True,
-            "Explosive air/weapon combat detected",
-            "air_combat",
-            "LUCIA VS ATTACK HELICOPTER 💥",
-            "HE ACCIDENTALLY STARTED A WAR 💀",
-        )
+        event_type = "air_combat"
+        reason = "Explosive air/weapon combat detected"
 
     # Rule 2: Police Chase / 5 Stars / Cops
-    if any(k in lower for k in ("police", "cop", "cops", "star", "arrest", "busted", "chase")):
-        return (
-            True,
-            "High-stakes police pursuit detected",
-            "police_chase",
-            "SHREEMAN VS 5 STAR POLICE CHASE 🚔",
-            "THE ENDING HIT DIFFERENT 💀",
-        )
+    elif any(k in lower for k in ("police", "cops", "5 star", "star", "arrest", "busted", "chase")):
+        event_type = "police_chase"
+        reason = "High-stakes police pursuit detected"
 
     # Rule 3: Car/Bike Crash / Physics Fling / Launch
-    if any(k in lower for k in ("crash", "crashed", "flew", "flying", "flip", "fall", "stunt", "thok")):
-        return (
-            True,
-            "High-speed crash or ragdoll fling detected",
-            "crash_disaster",
-            "CLEANEST GTA 6 OVERTAKE FAIL 💀",
-            "THE PHYSICS WERE NOT READY 😭",
-        )
+    elif any(k in lower for k in ("crash", "crashed", "flew", "flying", "flip", "ragdoll", "thok diya")):
+        event_type = "crash_disaster"
+        reason = "High-speed crash or ragdoll fling detected"
 
     # Rule 4: Glitch / Bug
-    if any(k in lower for k in ("glitch", "bug", "broken", "float")):
-        return (
-            True,
-            "Game-breaking glitch or physics bug detected",
-            "game_bug",
-            "GTA 6 PHYSICS ENGINE BROKE 😭💀",
-            "WHAT JUST HAPPENED HERE... 💀",
-        )
+    elif any(k in lower for k in ("glitch", "bug", "broken physics")):
+        event_type = "game_bug"
+        reason = "Game-breaking glitch or physics bug detected"
 
-    # Rule 5: Shouting / Screaming / Streamer Freakout with some speech
-    if (rms_spike > 14.0 or peak_rms > -16.0) and len(transcript.strip()) > 15:
-        if not has_boring:
-            return (
-                True,
-                f"High-energy vocal reaction detected (spike: {rms_spike:.1f}dB, peak: {peak_rms:.1f}dB)",
-                "streamer_reaction",
-                "SHREEMAN'S REACTION IS UNREAL 😭💀",
-                "BRO WAS FIGHTING FOR HIS LIFE 💀",
-            )
+    # Rule 5: Genuine Streamer Freakout (Requires freakout/screaming words + heavy audio spike)
+    elif FREAKOUT_KEYWORDS.search(lower) and (rms_spike > 16.0 or peak_rms > -14.0):
+        event_type = "streamer_reaction"
+        reason = f"High-energy comedic freakout detected (spike: {rms_spike:.1f}dB, peak: {peak_rms:.1f}dB)"
 
-    # Rule 6: Strong action keywords present
-    if has_action and not has_boring:
-        return (
-            True,
-            "Action/combat dialogue detected",
-            "action_gameplay",
-            "SHREEMAN'S GTA 6 TIMING IS WILD 💀",
-            "WATCH TILL THE REACTION 👇",
-        )
+    # Rule 6: Strong combat/action dialogue + audio spike
+    elif ACTION_KEYWORDS.search(lower) and rms_spike > 15.0:
+        event_type = "action_gameplay"
+        reason = "High-intensity action/combat detected"
 
-    # Otherwise: Boring / normal gameplay -> REJECT
-    reject_reason = "mundane dialogue/walking/room scene without crash, chase, or comedic climax"
-    return False, reject_reason, "boring", "", ""
+    if not event_type:
+        return False, "mundane dialogue/driving without crash, chase, or comedic climax", "boring", "", ""
+
+    # Pick dynamic distinct hook preset using chunk_idx
+    presets = HOOK_PRESETS[event_type]
+    h1, h2 = presets[chunk_idx % len(presets)]
+    return True, reason, event_type, h1, h2
 
 
-def generate_scene_captions(event_type: str, post_id: str, day_num: int, is_part2: bool) -> tuple[str, str, str]:
-    part_str = " (PART 2)" if is_part2 else ""
-    if event_type == "air_combat":
-        caption_hook = "shreeman tried to fight an attack chopper with a grenade launcher"
-        yt_title = f"Shreeman Legend vs Attack Helicopter in GTA 6 💥 ({post_id})"
-    elif event_type == "police_chase":
-        caption_hook = "shreeman thought his getaway plan was 200 IQ against 5 star cops"
-        yt_title = f"Shreeman Legend 5 Star Police Chase Disaster 🚔💀 ({post_id})"
-    elif event_type == "crash_disaster":
-        caption_hook = "he thought he had the cleanest overtake in vice city"
-        yt_title = f"Shreeman Legend Cleanest GTA 6 Crash 💀 ({post_id})"
-    elif event_type == "game_bug":
-        caption_hook = "gta 6 physics engine decided to do this today"
-        yt_title = f"GTA 6 Physics Engine Completely Broke 💀 ({post_id})"
-    elif event_type == "streamer_reaction":
-        caption_hook = "shreeman legend reaction to this gta 6 moment is unhinged"
-        yt_title = f"Shreeman Legend Unhinged Reaction in GTA 6 😭💀 ({post_id})"
-    else:
-        caption_hook = "shreeman legend pure chaos in vice city"
-        yt_title = f"Shreeman Legend Vice City Chaos 💀 ({post_id})"
+def generate_scene_captions(event_type: str, post_id: str, day_num: int, is_part2: bool, chunk_idx: int = 1) -> tuple[str, str, str]:
+    caption_variants = {
+        "air_combat": [
+            "shreeman tried to fight an attack chopper with a grenade launcher",
+            "lucia vs military helicopter in gta 6 did not end well",
+            "shreeman accidentally started a full military war in vice city",
+        ],
+        "police_chase": [
+            "shreeman thought his getaway plan was 200 IQ against 5 star cops",
+            "vice city police had personal beef with shreeman today",
+            "the cleanest gta 6 police evasion attempt turned into pure chaos",
+        ],
+        "crash_disaster": [
+            "he thought he had the cleanest overtake in vice city",
+            "gta 6 physics engine decided to launch him into low orbit",
+            "the driving at 200 mph experience in gta 6 is humbling",
+        ],
+        "game_bug": [
+            "gta 6 physics engine decided to break in the funniest way possible",
+            "rockstar please explain what just happened to this car",
+            "gta 6 day 1 glitches are already legendary",
+        ],
+        "streamer_reaction": [
+            "shreeman legend reaction to this gta 6 moment is completely unhinged",
+            "bro was genuinely fighting for his life here",
+            "shreeman comedic timing in gta 6 is unmatched",
+        ],
+        "action_gameplay": [
+            "shreeman unleashed pure chaos on the streets of vice city",
+            "only shreeman legend could turn this simple mission into a disaster",
+            "gta 6 gameplay peak comedy moment",
+        ],
+    }
+
+    variants = caption_variants.get(event_type, [
+        "shreeman legend pure chaos in vice city",
+        "gta 6 gameplay hit peak comedy",
+        "shreeman comic timing in gta 6 hits different",
+    ])
+    caption_hook = variants[chunk_idx % len(variants)]
+    yt_title = f"{caption_hook.title()} 💀 ({post_id})"[:95]
 
     tag_line = "#shreemanlegend #shreemanlegendlive #indiangaming #gta6 #gtavi #vice6clips #gamingindia #shorts #reels"
     full_caption = (
@@ -280,7 +320,7 @@ def process_live_chunk(chunk_idx: int, raw_chunk: Path, stream_title: str) -> bo
     print(f"[SmartClipper] Audio profile: peak at {peak_time:.1f}s | Peak: {peak_rms:.1f}dB | Mean: {mean_rms:.1f}dB | Spike: {peak_rms - mean_rms:.1f}dB")
 
     # 3. Quality Gate Evaluation
-    accepted, reason, event_type, hook1, hook2 = evaluate_worth_clipping(full_transcript, peak_rms, mean_rms, dur)
+    accepted, reason, event_type, hook1, hook2 = evaluate_worth_clipping(full_transcript, peak_rms, mean_rms, dur, chunk_idx)
 
     if not accepted:
         print(f"❌ [QUALITY GATE REJECTED] Chunk #{chunk_idx} is NOT worth clipping: {reason}")
@@ -334,7 +374,7 @@ def process_live_chunk(chunk_idx: int, raw_chunk: Path, stream_title: str) -> bo
     out_cover = PROOF_DIR / f"{post_id}_proof.png"
     caption_file = CLIPS_DIR / f"{post_id}_caption.txt"
 
-    full_caption, yt_title, ig_first_comment = generate_scene_captions(event_type, post_id, day_num, is_part2)
+    full_caption, yt_title, ig_first_comment = generate_scene_captions(event_type, post_id, day_num, is_part2, chunk_idx)
 
     # 6. Render 9:16 Vertical Video with Custom Contextual Hooks
     print(f"[SmartClipper] Rendering {post_id} with custom hooks & burned-in English subtitles...")
