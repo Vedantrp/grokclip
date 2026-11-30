@@ -85,6 +85,22 @@
 
 ---
 
+### GTA-005 — @maximilian_dood (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-01T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/maximilian_dood/clip/AggressiveSmokyAnisePhilosoraptor-ECs3d8neBUaz6J80` (`2026-11-29T07:59:38Z`)
+- **Credit:** `@maximilian_dood (Twitch)`
+- **Proof Frame:** [GTA-005_proof.png](proof_frames/GTA-005_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Boat Glitch: 'I Take This Boat And You Can Die' 😱`
+- **Caption:** `DAY 3 - He said 'I take this boat and you can die'... and the game agreed 🚤💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 4 👇`
+- **IG First Comment:** `Rate this boat fail 1-10 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
