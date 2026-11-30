@@ -1181,11 +1181,10 @@ def scout_verify_cut_one() -> str | None:
                 fp.validate_text_rules(full_caption, yt_title, ig_first_comment, ["instagram", "youtube"])
             except Exception as exc:
                 append_reject(url, cand["broadcaster"], f"caption/title linter failed: {exc}")
-                (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
+                out_video.unlink(missing_ok=True)
                 shutil.rmtree(qa_dir, ignore_errors=True)
-                spec_path.unlink(missing_ok=True)
-                srt_path.unlink(missing_ok=True)
-                proof_path.unlink(missing_ok=True)
+                out_cover.unlink(missing_ok=True)
+                caption_file.unlink(missing_ok=True)
                 continue
 
             plan["caption"] = full_caption
