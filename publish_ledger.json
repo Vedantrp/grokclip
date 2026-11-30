@@ -68,6 +68,41 @@
         "container_id": "17977865189970158",
         "ig_login": "instagram"
       }
+    },
+    {
+      "post_id": "GTA-005",
+      "platform": "youtube",
+      "mode": "api",
+      "account_id": "UCSeWJyuUrzUh7li4O7Y-ozw",
+      "video_hash": "89560f43a59d79029ece1c91835eae2b3635439d546369bae1ba75007f4969a2",
+      "video_file": "GTA-005.mp4",
+      "caption_norm": "day 3 - he thought he had the cleanest overtake on the highway \ud83d\ude2d\ud83d\udc80 the physics said not today \ud83d\udc80 follow for day 4 \ud83d\udc47 credit: @saber2080 (twitch) #gta6 #gtavi #gta6clips #instantkarma #gaming",
+      "yt_title": "GTA 6 Immediate Karma: Highway Flip Into Bridge Pillar \ud83d\udc80",
+      "scheduled_time": "2026-11-30T17:00:00+05:30",
+      "target_time_utc": "2026-11-30T11:30:00+00:00",
+      "submitted_at_utc": "2026-11-30T12:02:11.503192+00:00",
+      "result": {
+        "video_id": "8JaoZPaTAkM",
+        "url": "https://www.youtube.com/shorts/8JaoZPaTAkM"
+      }
+    },
+    {
+      "post_id": "GTA-005",
+      "platform": "instagram",
+      "mode": "api",
+      "account_id": "17841459104713739",
+      "video_hash": "89560f43a59d79029ece1c91835eae2b3635439d546369bae1ba75007f4969a2",
+      "video_file": "GTA-005.mp4",
+      "caption_norm": "day 3 - he thought he had the cleanest overtake on the highway \ud83d\ude2d\ud83d\udc80 the physics said not today \ud83d\udc80 follow for day 4 \ud83d\udc47 credit: @saber2080 (twitch) #gta6 #gtavi #gta6clips #instantkarma #gaming",
+      "yt_title": null,
+      "scheduled_time": "2026-11-30T17:00:00+05:30",
+      "target_time_utc": "2026-11-30T11:30:00+00:00",
+      "submitted_at_utc": "2026-11-30T12:02:51.776931+00:00",
+      "result": {
+        "media_id": "17914854444571371",
+        "container_id": "17978177471970158",
+        "ig_login": "instagram"
+      }
     }
   ]
 }

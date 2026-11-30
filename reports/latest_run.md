@@ -1,9 +1,9 @@
-# Cloud CEO Run — 2026-11-30 13:34 IST
+# Cloud CEO Run — 2026-11-30 17:37 IST
 - **Quiet Hours:** No | **Critical Alert:** False
-- **Published this run:** None
+- **Published this run:** GTA-005:youtube, GTA-005:instagram
 - **Synced newly-live rows:** 0
 - **Learn question:** Skipped / already logged today
-- **Scout/Cut:** GTA-006 queued for 2026-12-01T18:00:00+05:30
+- **Scout/Cut:** None queued this cycle
 - **Cleanup:** Nothing expired
-- **Stuck actions:** SINGLE_STUCK (youtube): Check IG Account Status / YT Studio first, delete original, repost once as fresh cut.
-- **Model / Notes:** groq:qwen/qwen3.8-27b (keys=GROQ_API_KEY) | OK
+- **Stuck actions:** All clean
+- **Model / Notes:** groq:qwen/qwen3.8-27b (keys=GROQ_API_KEY) | Scout checked 12 of 35 candidates; 0 approved
