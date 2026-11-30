@@ -1005,21 +1005,28 @@ def scout_verify_cut_one() -> str | None:
             prompt = (
                 f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip from @{cand['broadcaster']} ('{title}') "
                 "for a GTA 6 viral shorts/reels channel (@VICE6CLIPS.GAMING).\n"
-                "GOAL: Output a 100% original 7.2 - 7.5s high-speed action Reel that breaks Instagram 100-view repost jail.\n"
+                "GOAL: Output a 100% original hilarious comedy short (15s to 55s, up to 1 minute max) with PERFECT COMIC TIMING (setup -> rising tension -> hilarious fail/glitch -> streamer reaction/punchline).\n"
                 f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
                 f"CRITICAL COORDINATE GUIDE ({src_w}x{src_h}): The grid image shows bold yellow major lines (200px apart) "
                 "with white-on-black pixel numbers printed across the top (X) and left edge (Y), plus cyan 100px midlines.\n"
                 "MANDATORY VERIFICATION RULES:\n"
-                "1. visual_event_description: Describe in 1 factual sentence what physical action occurs on screen.\n"
+                "1. visual_event_description: Describe in 1 factual sentence what physical action or comedic event occurs on screen.\n"
                 "2. category: Must strictly classify into ONE of:\n"
-                "   ['car_launch_or_flying_physics', 'hilarious_physics_ragdoll', 'epic_stunt_crash', 'insane_cop_ai_disaster', 'game_breaking_bug', 'mundane_or_boring_gameplay']\n"
-                "3. HARD REJECTION: If category is 'mundane_or_boring_gameplay' (e.g. standard shooting/killing, normal driving, walking, chatting, streamer just chuckling at normal gameplay), you MUST set accept=false with reject_reason='boring normal gameplay'.\n"
+                "   ['car_launch_or_flying_physics', 'hilarious_physics_ragdoll', 'epic_stunt_crash', 'insane_cop_ai_disaster', 'game_breaking_bug', 'comedic_dialogue_or_fail', 'mundane_or_boring_gameplay']\n"
+                "3. HARD REJECTION: If category is 'mundane_or_boring_gameplay' (e.g. standard shooting/killing, normal driving, walking, chatting without comedic punchline), you MUST set accept=false with reject_reason='boring normal gameplay'.\n"
                 "4. NO FAKE HOOKS: Do NOT call something a 'GLITCH' or 'BUG' in hook1_text or yt_title if there is no actual game bug or glitch on screen. The hook must match what actually happens!\n"
-                "5. REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V / FiveM), VTuber avatar, sexual/NSFW, animal harm, slurs, story ending spoiler, pre-edited vertical.\n"
+                "5. COMIC TIMING & DURATION:\n"
+                "   - start_time: float, where the comedic setup, dialogue, or build-up starts (seconds into source video).\n"
+                "   - end_time: float, where the streamer's reaction (laughing, screaming, facepalm) or punchline finishes (seconds into source video). Do NOT cut off the reaction!\n"
+                "   - action_time: float, peak climax impact/launch/disaster frame (seconds into source video).\n"
+                "   - Target total duration (end_time - start_time) should be 15s to 55s (strictly under 60s).\n"
+                "6. REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V / FiveM), VTuber avatar, sexual/NSFW, animal harm, slurs, story ending spoiler, pre-edited vertical.\n"
                 "VIRAL MOMENT TARGETS (if accepted):\n"
+                "- start_time: float (seconds into source clip).\n"
+                "- end_time: float (seconds into source clip).\n"
                 "- action_time: float, peak climax impact/launch/disaster frame (seconds into source video).\n"
                 "- hook1_text: ALL-CAPS Anton Bold Frame-1 Hook matching the real visual event.\n"
-                "- hook2_text: 2.0s yellow pulse hook (default: 'WAIT FOR IT...').\n"
+                "- hook2_text: yellow pulse teaser (e.g. 'WAIT FOR IT...' or situational teaser).\n"
                 "- has_facecam: true if visible human streamer facecam in stream.\n"
                 "- game: [x, y, w, h] of gameplay action (exclude borders).\n"
                 "- caption_hook: Punchy 1-line joke hook for IG/YT.\n"
@@ -1027,7 +1034,7 @@ def scout_verify_cut_one() -> str | None:
                 "- ig_first_comment: Engagement question.\n"
                 "Return JSON strictly:\n"
                 "{\"accept\": bool, \"reject_reason\": \"...\", \"visual_event_description\": \"...\", \"category\": \"...\", "
-                "\"action_time\": float, \"has_facecam\": bool, \"facecam\": null, \"game\": [x,y,w,h], "
+                "\"start_time\": float, \"end_time\": float, \"action_time\": float, \"has_facecam\": bool, \"facecam\": null, \"game\": [x,y,w,h], "
                 "\"hook1_text\": \"...\", \"hook2_text\": \"...\", \"caption_hook\": \"...\", \"yt_title\": \"...\", \"ig_first_comment\": \"...\"}"
             )
             media_payload: list[tuple[str, Path]] = [
@@ -1067,6 +1074,12 @@ def scout_verify_cut_one() -> str | None:
 
             src_plat = "YouTube" if "youtu" in url else "Twitch"
             action_time = float(plan.get("action_time") or (v_dur * 0.55))
+            raw_start = float(plan.get("start_time") if plan.get("start_time") is not None else max(0.0, action_time - 10.0))
+            raw_end = float(plan.get("end_time") if plan.get("end_time") is not None else min(v_dur, action_time + 10.0))
+            start_time = max(0.0, min(raw_start, max(0.0, v_dur - 8.0)))
+            end_time = max(start_time + 5.0, min(v_dur, raw_end))
+            clip_dur = min(59.5, max(8.0, end_time - start_time))
+
             hook1 = str(plan.get("hook1_text") or "GTA 6 SPEEDRUN GONE WRONG 💀").strip()
             hook2 = str(plan.get("hook2_text") or "WAIT FOR IT...").strip()
             use_facecam = bool(plan.get("has_facecam") and isinstance(plan.get("facecam"), (list, tuple)) and len(plan["facecam"]) == 4)
@@ -1086,6 +1099,8 @@ def scout_verify_cut_one() -> str | None:
                     build_jailbreak_reel(
                         input_video=raw_mp4,
                         action_time=action_time,
+                        start_time=start_time,
+                        duration=clip_dur,
                         day_num=day_num,
                         clip_type="viral",
                         hook1_text=hook1,
@@ -1106,12 +1121,16 @@ def scout_verify_cut_one() -> str | None:
                 caption_file.unlink(missing_ok=True)
                 continue
 
-            # Extract 3 QA frames from rendered 7.3s reel
+            # Extract 3 QA frames dynamically scaled to the comedic clip duration
             qa_dir = CLIPS_DIR / f"{post_id}_qa"
             qa_dir.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.0", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_hook.png")], check=False)
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "5.0", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_payoff.png")], check=False)
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "7.0", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_end.png")], check=False)
+            qa_t1 = min(2.0, clip_dur * 0.15)
+            local_act = max(0.0, action_time - start_time)
+            qa_t2 = local_act if (0.5 < local_act < clip_dur - 0.5) else (clip_dur * 0.55)
+            qa_t3 = max(qa_t2 + 1.0, clip_dur - 1.2)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{qa_t1:.3f}", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_hook.png")], check=False)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{qa_t2:.3f}", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_payoff.png")], check=False)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{qa_t3:.3f}", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_end.png")], check=False)
 
             qa_pngs = [p for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"] if p.exists()]
             qa_imgs: list[tuple[str, Path]] = []
@@ -1137,11 +1156,11 @@ def scout_verify_cut_one() -> str | None:
 
             try:
                 qa_prompt = (
-                    f"This side-by-side image shows 3 QA frames (hook | payoff | end) of a 7.3s viral GTA 6 reel rendered for @{cand['broadcaster']}. "
+                    f"This side-by-side image shows 3 QA frames (setup/hook | comedic action | reaction/end) of a {clip_dur:.1f}s viral GTA 6 comedic video rendered for @{cand['broadcaster']}. "
                     "VERIFY:\n"
                     "1. Is the top Anton Bold text hook readable at the top in frame 1?\n"
                     "2. Is the gameplay action centered and visible without severe corruption?\n"
-                    "3. Does the payoff frame show a high-energy crash, catapult, ragdoll, glitch, or stunt disaster (NOT static/boring empty scene)?\n"
+                    "3. Does the action/payoff frame show a high-energy crash, catapult, ragdoll, glitch, stunt disaster, or hilarious fail (NOT static/boring empty scene)?\n"
                     "Reject (pass=false) if the action is boring, static, black, corrupt, or unreadable.\n"
                     "Return JSON: {\"pass\": bool, \"reason\": \"...\"}."
                 )

@@ -166,6 +166,8 @@ def render_watermark(out_png: Path, font_path: Path) -> Path:
 def build_jailbreak_reel(
     input_video: Path,
     action_time: float,
+    start_time: float | None = None,
+    duration: float | None = None,
     day_num: int = 1,
     clip_type: str = "speedrun",
     hook1_text: str = "GTA 6 SPEEDRUN GONE WRONG 💀",
@@ -177,16 +179,23 @@ def build_jailbreak_reel(
     out_cover_path: Path | None = None,
     caption_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Re-edit gameplay into an original 7.2 - 7.5s Reel with anti-hash jailbreak effects."""
+    """Re-edit gameplay into an original comedic Reel/Short (up to 59.5s) with anti-hash jailbreak effects."""
     FINAL_DIR.mkdir(parents=True, exist_ok=True)
 
     anton_font = ensure_font("Anton-Regular.ttf")
     mont_font = ensure_font("Montserrat-SemiBold.ttf", "C:/Windows/Fonts/arialbd.ttf")
 
-    # Precise action trim window: 5.2s buildup + 2.1s aftermath = exactly 7.3s
-    t_trim_start = max(0.0, action_time - 5.2)
-    reel_duration = 7.30
-    local_action_time = action_time - t_trim_start  # ~5.2s into the output
+    # Dynamic comedic duration (preserves comedic timing, setup, and streamer reaction)
+    if start_time is not None and duration is not None:
+        t_trim_start = max(0.0, float(start_time))
+        reel_duration = min(59.5, max(5.0, float(duration)))
+    elif duration is not None:
+        reel_duration = min(59.5, max(5.0, float(duration)))
+        t_trim_start = max(0.0, action_time - (reel_duration * 0.65))
+    else:
+        t_trim_start = max(0.0, action_time - 5.2)
+        reel_duration = 7.30
+    local_action_time = max(0.0, action_time - t_trim_start)
 
     with tempfile.TemporaryDirectory() as tmp_str:
         tmp_dir = Path(tmp_str)
@@ -269,14 +278,20 @@ def build_jailbreak_reel(
             ])
             v_cur = "v_with_border"
 
+        # Overlay timing scaled to reel_duration
+        h1_end = min(4.0, max(2.5, reel_duration * 0.22))
+        h2_start = h1_end
+        h2_target = local_action_time if local_action_time > (h2_start + 1.0) else (h2_start + 3.0)
+        h2_end = min(reel_duration - 1.0, max(h2_start + 1.5, h2_target))
+
         # Anti-repost jailbreak transforms:
         # Dynamic film grain (noise=c0s=4:c0f=t+u) + unsharp + color grading
         fc.extend([
             f"[{v_cur}]noise=c0s=4:c0f=t+u,unsharp=5:5:1.0,eq=contrast=1.06:brightness=0.02:saturation=1.08[v_jailbreak]",
-            # Overlay Hook 1 (0.0s - 2.2s)
-            f"[v_jailbreak][3:v]overlay=0:180:enable='between(t,0,2.200)'[v_hook1]",
-            # Overlay Hook 2 (2.2s - 5.5s) pulsing yellow
-            f"[v_hook1][4:v]overlay=0:220:enable='between(t,2.200,5.500)'[v_hook2]",
+            # Overlay Hook 1
+            f"[v_jailbreak][3:v]overlay=0:180:enable='between(t,0,{h1_end:.3f})'[v_hook1]",
+            # Overlay Hook 2 (pulsing yellow)
+            f"[v_hook1][4:v]overlay=0:220:enable='between(t,{h2_start:.3f},{h2_end:.3f})'[v_hook2]",
             # Overlay Watermark top-right and force square pixels + 9:16 display ratio
             f"[v_hook2][5:v]overlay=W-w-35:75,setsar=1,setdar=9/16[v_out]",
         ])
@@ -322,8 +337,11 @@ def build_jailbreak_reel(
         ]
         subprocess.run(cmd, check=True)
 
-        # Generate curiosity cover frame at 0.1s BEFORE action
-        t_cover = max(0.0, local_action_time - 0.10)
+        # Generate curiosity cover frame at 0.1s BEFORE action or at 50% mark
+        if local_action_time > 0.5 and local_action_time < (reel_duration - 0.5):
+            t_cover = max(0.0, local_action_time - 0.10)
+        else:
+            t_cover = max(0.0, reel_duration * 0.50)
         cover_cmd = [
             "ffmpeg", "-y", "-v", "error",
             "-ss", f"{t_cover:.3f}",

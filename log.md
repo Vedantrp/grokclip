@@ -101,18 +101,19 @@
 
 ---
 
-### GTA-006 — @bratishkinoff (Cloud Auto-Cut)
-- **Date / Time (IST):** `2026-12-01T18:00:00+05:30` (queued)
-- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+### GTA-006 — @bratishkinoff Scooter Crash Comedic Masterpiece
+- **Date / Time (IST):** `2026-12-01T05:00:00+05:30` (queued — Slot 1)
+- **Approval:** **APPROVED (Comic Timing Cut 18.5s)**
 - **Source URL & Created At:** `https://www.twitch.tv/bratishkinoff/clip/SuperEmpathicDragonRuleFive-m-rpWynZMWy6O_YU` (`2026-11-29T16:55:11Z`)
 - **Credit:** `@bratishkinoff (Twitch)`
-- **Proof Frame:** [GTA-006_proof.png](proof_frames/GTA-006_proof.png) ()
-- **Pillar / Experiment:** gta6_funny
-- **Send Test:** 
-- **Hook Text:** `""`
-- **YT Title:** `GTA 6 Scooter Speedrun Gone Wrong`
-- **Caption:** `DAY 3 (PART 2) - He said 'we are going to the airport'... he meant the hospital 🚑 😭 Waited 13 years and they did THIS 💀 Follow for Day 4 👇`
-- **IG First Comment:** `Rate this crash 1-10 🔥`
+- **Proof Frame:** [GTA-006_proof.png](proof_frames/GTA-006_proof.png) (Vice City street scooter wipeout)
+- **Pillar / Experiment:** Comedic Timing / Vehicle Fail (`EXP-COMEDY-1`)
+- **Send Test:** Friend who loves GTA fails -> `"bro thought a scooter was the move in Vice City"`
+- **Hook Text:** `"SCOOTER IN GTA 6 💀"` | **Yellow Pulse:** `"WAIT FOR IT..."`
+- **YT Title:** `GTA 6 Scooter Speedrun Gone Wrong 💀`
+- **Caption:** `DAY 4 - Cruising through Vice City on a scooter feeling unstoppable 😭 Waited 13 years and they did THIS 💀 Follow for Day 5 👇\n\nCredit: @bratishkinoff (Twitch)\n#gta6 #gtavi #gta6clips #vicecity #gaming`
+- **IG First Comment:** `Rate this scooter crash from 1-10 💀👇`
+- **QA Notes:** `18.50s` full comedic arc (setup -> truck cut-off -> crash ragdoll -> WASTED screen -> streamer disbelief/laughter), `1080x1920@30fps`, 1:1 SAR, 9:16 DAR, no duplicate PiP facecam, free_post dry-run passed.
 - **Live Links:** `IG: queued | YT: queued`
 
 ---
