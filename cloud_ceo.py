@@ -31,6 +31,11 @@ from typing import Any
 import clip as clip_mod
 import free_post as fp
 
+try:
+    from jailbreak_editor import build_jailbreak_reel
+except Exception:
+    build_jailbreak_reel = None
+
 BASE_DIR = Path(__file__).resolve().parent
 SCOREBOARD_PATH = BASE_DIR / "scoreboard.csv"
 LOG_PATH = BASE_DIR / "log.md"
@@ -743,7 +748,15 @@ def fetch_youtube_today_gta6_clips(limit: int = 24) -> list[dict[str, Any]]:
             search_url = f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(q)}&sp={sp_code}"
             try:
                 out = subprocess.check_output(
-                    ["yt-dlp", "--flat-playlist", "--dump-json", "--playlist-end", "8", "--no-warnings", search_url],
+                    [
+                        "yt-dlp",
+                        "--flat-playlist",
+                        "--dump-json",
+                        "--playlist-end", "8",
+                        "--no-warnings",
+                        "--extractor-args", "youtube:player_client=android",
+                        search_url,
+                    ],
                     text=True,
                     timeout=35,
                 )
@@ -929,9 +942,12 @@ def scout_verify_cut_one() -> str | None:
 
             checked += 1
             raw_mp4 = tmp_dir / f"cand_{checked}.mp4"
+            dl_cmd = ["yt-dlp", "-o", str(raw_mp4), url, "--no-warnings", "--quiet"]
+            if "youtu" in url:
+                dl_cmd.extend(["--extractor-args", "youtube:player_client=android"])
             try:
                 subprocess.run(
-                    ["yt-dlp", "-o", str(raw_mp4), url, "--no-warnings", "--quiet"],
+                    dl_cmd,
                     check=True,
                     timeout=60,
                 )
@@ -976,32 +992,25 @@ def scout_verify_cut_one() -> str | None:
 
             prompt = (
                 f"Evaluate this {src_w}x{src_h} ({v_dur:.1f}s) clip from @{cand['broadcaster']} ('{title}') "
-                "for a GTA 6 viral shorts/reels page focused on: **bugs, glitches, funny physics/movements, "
-                "mind-blowing moments, and chaotic funny reactions**.\n"
+                "for a GTA 6 viral shorts/reels channel (@VICE6CLIPS.GAMING).\n"
+                "GOAL: Output a 100% original 7.2 - 7.5s high-speed action Reel that breaks Instagram 100-view repost jail.\n"
                 f"Whisper audio transcript (source seconds):\n{transcript_lines}\n\n"
                 f"CRITICAL COORDINATE GUIDE ({src_w}x{src_h}): The grid image shows bold yellow major lines (200px apart) "
                 "with white-on-black pixel numbers printed across the top (X) and left edge (Y), plus cyan 100px midlines.\n"
                 "REJECT immediately if ANY apply: not real GTA 6 (e.g. GTA V / FiveM), VTuber avatar, sexual/NSFW, animal harm, "
-                "slurs, story ending spoiler, pre-edited vertical, or boring/weak (not a real bug/glitch/funny movement/mind-blowing moment).\n"
-                "LAYOUT CHOICE:\n"
-                "- If there IS a clearly visible human facecam: set has_facecam=true and give facecam [x,y,w,h] (~1.8:1 wide, w ≈ 1.8*h, "
-                "centering their FULL HEAD — eyes, nose, mouth, forehead — NEVER the minimap/HUD/shoulder) + game [x,y,w,h] excluding facecam.\n"
-                "- If there is NO human facecam (pure no-cam GTA 6 bug / glitch / physics break / mind-blowing moment): "
-                "set has_facecam=false, facecam=null, and game=[0, 0, src_w, src_h] (or main 16:9 area without borders/watermarks).\n"
-                "If ACCEPTED, design a 12-16s payoff-first edit in source seconds:\n"
-                "- teaser {start,end} (2-3.5s from payoff/end), teaser_text (ALL CAPS, no emoji, includes GTA 6/GLITCH/LUCIA/JASON)\n"
-                "- keep [[start,end], ...] (aim 8+ s before payoff returns)\n"
-                "- 1 freeze {at,duration,text} OR slowmo {start,end,speed} + optional punchlines (no emoji in burned text)\n"
-                "- srt_cues: proofread Whisper transcript words ONLY (never invent speech!)\n"
-                "- caption_hook (1-6 word friend joke + 1 emoji, NO Credit/hashtags), yt_title (<70 chars), "
-                "ig_first_comment (debate question), send_test, proof_timestamp_sec, proof_cue.\n"
+                "slurs, story ending spoiler, pre-edited vertical, or boring/weak (not a real car flip/crash/cop glitch/funny fail/speedrun fail).\n"
+                "VIRAL MOMENT TARGETS:\n"
+                "- Find the EXACT climax action peak frame: action_time (float, seconds into source video).\n"
+                "- hook1_text: ALL-CAPS Anton Bold Frame-1 Hook (e.g. 'GTA 6 SPEEDRUN GONE WRONG 💀', 'GTA 6 COP CAR SECRET', 'HE WAS ON WORLD RECORD PACE...').\n"
+                "- hook2_text: 2.0s yellow pulse hook (default: 'WAIT FOR IT...').\n"
+                "- has_facecam: true if visible human streamer facecam. If true, facecam=[x, y, w, h] tightly around face. If false, facecam=null.\n"
+                "- game: [x, y, w, h] of gameplay action (exclude borders).\n"
+                "- caption_hook: Punchy 1-line joke hook for IG/YT.\n"
+                "- yt_title: YouTube Shorts title (<70 chars).\n"
+                "- ig_first_comment: Engagement question.\n"
                 "Return JSON strictly:\n"
-                "{\"accept\": bool, \"reject_reason\": \"...\", \"has_facecam\": bool, \"proof_timestamp_sec\": float, \"proof_cue\": \"...\", "
-                "\"send_test\": \"...\", \"pillar\": \"...\", \"facecam\": [x,y,w,h] or null, \"game\": [x,y,w,h], "
-                "\"teaser\": {\"start\": float, \"end\": float}, \"teaser_text\": \"...\", "
-                "\"keep\": [[float, float]], \"freeze\": [{\"at\": float, \"duration\": float, \"text\": \"...\"}], "
-                "\"punchlines\": [{\"start\": float, \"end\": float, \"text\": \"...\"}], "
-                "\"srt_cues\": [{\"start\": float, \"end\": float, \"text\": \"...\"}], "
+                "{\"accept\": bool, \"reject_reason\": \"...\", \"action_time\": float, \"has_facecam\": bool, "
+                "\"facecam\": [x,y,w,h] or null, \"game\": [x,y,w,h], \"hook1_text\": \"...\", \"hook2_text\": \"...\", "
                 "\"caption_hook\": \"...\", \"yt_title\": \"...\", \"ig_first_comment\": \"...\"}"
             )
             media_payload: list[tuple[str, Path]] = [
@@ -1035,78 +1044,54 @@ def scout_verify_cut_one() -> str | None:
             CLIPS_DIR.mkdir(parents=True, exist_ok=True)
             PROOF_DIR.mkdir(parents=True, exist_ok=True)
 
-            # Save proof frame
-            proof_ts = float(plan.get("proof_timestamp_sec") or v_dur * 0.5)
-            proof_path = PROOF_DIR / f"{post_id}_proof.png"
-            subprocess.run(
-                ["ffmpeg", "-y", "-v", "error", "-ss", f"{proof_ts:.2f}", "-i", str(raw_mp4), "-frames:v", "1", str(proof_path)],
-                check=True,
-            )
-
-            # Write SRT (skip invalid timestamps cleanly)
-            srt_path = CLIPS_DIR / f"{post_id}.srt"
-            srt_lines = []
-            def fmt_srt(sec_val: float) -> str:
-                tot = max(0.0, sec_val)
-                h, rem = divmod(tot, 3600)
-                m, s = divmod(rem, 60)
-                return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{int((s - int(s))*1000):03d}"
-            cue_idx = 0
-            for c in (plan.get("srt_cues") or []):
-                c0 = max(0.0, min(v_dur, float(c.get("start", 0))))
-                c1 = max(0.0, min(v_dur, float(c.get("end", 0))))
-                ctext = (c.get("text") or "").strip()
-                if c1 > c0 and ctext:
-                    cue_idx += 1
-                    srt_lines.append(f"{cue_idx}\n{fmt_srt(c0)} --> {fmt_srt(c1)}\n{ctext}\n\n")
-            srt_path.write_text("".join(srt_lines), encoding="utf-8")
-
             src_plat = "YouTube" if "youtu" in url else "Twitch"
-            raw_teaser = plan.get("teaser") or {}
-            t_start = max(0.0, min(v_dur - 1.5, float(raw_teaser.get("start", max(0.0, v_dur - 3.0)))))
-            t_end = max(t_start + 1.5, min(v_dur, float(raw_teaser.get("end", v_dur))))
-            raw_keep = [
-                [max(0.0, min(v_dur, float(k[0]))), max(0.0, min(v_dur, float(k[1])))]
-                for k in (plan.get("keep") or [])
-                if isinstance(k, (list, tuple)) and len(k) >= 2 and float(k[1]) > float(k[0]) + 0.3
-            ]
-            if not raw_keep:
-                raw_keep = [[max(0.0, round(v_dur - 13.0, 2)), round(v_dur, 2)]]
+            action_time = float(plan.get("action_time") or (v_dur * 0.55))
+            hook1 = str(plan.get("hook1_text") or "GTA 6 SPEEDRUN GONE WRONG 💀").strip()
+            hook2 = str(plan.get("hook2_text") or "WAIT FOR IT...").strip()
+            use_facecam = bool(plan.get("has_facecam") and isinstance(plan.get("facecam"), (list, tuple)) and len(plan["facecam"]) == 4)
+            facecam_box = _clamp_box(plan["facecam"], src_w, src_h) if use_facecam else None
+            game_box = _clamp_box(plan.get("game") or [0, 0, src_w, src_h], src_w, src_h)
 
-            use_stack = bool(plan.get("has_facecam", True) and isinstance(plan.get("facecam"), (list, tuple)) and len(plan["facecam"]) == 4)
-            spec_path = CLIPS_DIR / f"{post_id}.json"
-            spec = {
-                "src": str(raw_mp4),
-                "out": f"{post_id}.mp4",
-                "credit": f"@{cand['broadcaster']} ({src_plat})",
-                "layout": "stack" if use_stack else "full",
-                "facecam": _clamp_box(plan["facecam"], src_w, src_h) if use_stack else None,
-                "game": _clamp_box(plan.get("game") or [0, 0, src_w, src_h], src_w, src_h),
-                "teaser": {"start": round(t_start, 2), "end": round(t_end, 2)},
-                "teaser_text": clip_mod.EMOJI_RE.sub("", plan.get("teaser_text") or "GTA 6 INSANE MOMENT").strip(),
-                "keep": raw_keep,
-                "freeze": plan.get("freeze") or [],
-                "punchlines": [
-                    {**p, "text": clip_mod.EMOJI_RE.sub("", (p.get("text") or "")).strip()}
-                    for p in (plan.get("punchlines") or [])
-                    if isinstance(p, dict) and (p.get("text") or "").strip()
-                ],
-                "subtitles": f"{post_id}.srt",
-                "volume": 1.35,
-            }
-            spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
+            match = re.search(r"\d+", post_id)
+            post_num = int(match.group(0)) if match else 1
+            day_num = (post_num + 1) // 2
+
+            out_video = CLIPS_DIR / f"{post_id}.mp4"
+            out_cover = PROOF_DIR / f"{post_id}_proof.png"
+            caption_file = CLIPS_DIR / f"{post_id}_caption.txt"
 
             try:
-                clip_mod.render_clip(spec_path, strip_emoji=True, qa_frames=True)
+                if build_jailbreak_reel is not None:
+                    build_jailbreak_reel(
+                        input_video=raw_mp4,
+                        action_time=action_time,
+                        day_num=day_num,
+                        clip_type="viral",
+                        hook1_text=hook1,
+                        hook2_text=hook2,
+                        facecam_box=facecam_box,
+                        game_box=game_box,
+                        audio_mode="pure",
+                        out_video_path=out_video,
+                        out_cover_path=out_cover,
+                        caption_path=caption_file,
+                    )
+                else:
+                    raise RuntimeError("build_jailbreak_reel module missing")
             except Exception as exc:
-                append_reject(url, cand["broadcaster"], f"render failed: {exc}")
-                spec_path.unlink(missing_ok=True)
-                srt_path.unlink(missing_ok=True)
-                proof_path.unlink(missing_ok=True)
+                append_reject(url, cand["broadcaster"], f"jailbreak render failed: {exc}")
+                out_video.unlink(missing_ok=True)
+                out_cover.unlink(missing_ok=True)
+                caption_file.unlink(missing_ok=True)
                 continue
 
-            # Step 7: QA frames visual check (stitch Hook+Payoff+End into 1 compact JPEG for low token cost)
+            # Extract 3 QA frames from rendered 7.3s reel
             qa_dir = CLIPS_DIR / f"{post_id}_qa"
+            qa_dir.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "1.0", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_hook.png")], check=False)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "5.0", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_payoff.png")], check=False)
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "7.0", "-i", str(out_video), "-frames:v", "1", str(qa_dir / "qa_end.png")], check=False)
+
             qa_pngs = [p for p in [qa_dir / "qa_hook.png", qa_dir / "qa_payoff.png", qa_dir / "qa_end.png"] if p.exists()]
             qa_imgs: list[tuple[str, Path]] = []
             if qa_pngs:
@@ -1128,51 +1113,37 @@ def scout_verify_cut_one() -> str | None:
                         check=True,
                     )
                 qa_imgs.append(("image/jpeg", qa_panel))
+
             try:
-                if use_stack:
-                    qa_prompt = (
-                        f"This side-by-side image shows 3 QA frames (hook | payoff | end) rendered by our pipeline for @{cand['broadcaster']}. "
-                        "STEP 1 (FACECAM CHECK): Look ONLY at the TOP 30% panel of each frame. Is a clearly visible human streamer FACE "
-                        "(eyes, nose, mouth, full head NOT cut off — NOT a game minimap/UI/shoulder/gameplay wall) centered in that top panel? "
-                        "Set has_clear_face=false immediately if NOT! "
-                        f"STEP 2 (LAYOUT CHECK): OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
-                        "and bottom-center white/yellow dialogue subtitles ARE EXPECTED — do NOT fail for them! "
-                        "Fail ONLY if text overlaps the streamer's face inside the top facecam, if an uncropped ORIGINAL third-party "
-                        "TikTok/Kick/YouTube watermark or foreign burned-in subtitles remain, or if the bottom game crop looks broken. "
-                        "Return JSON: {\"has_clear_face\": bool, \"pass\": bool, \"reason\": \"...\"}."
-                    )
-                else:
-                    qa_prompt = (
-                        f"This side-by-side image shows 3 QA frames (hook | payoff | end) of a pure no-facecam gameplay clip rendered by our pipeline for @{cand['broadcaster']}. "
-                        f"OUR OWN top uppercase teaser banner, bottom attribution line ('Credit: @{cand['broadcaster']} ({src_plat})'), "
-                        "and bottom-center dialogue subtitles ARE EXPECTED — do NOT fail for them! "
-                        "Set has_clear_face=true (not needed for full gameplay) and pass=true unless an uncropped ORIGINAL third-party "
-                        "TikTok/Reels watermark or foreign burned-in subtitles remain or gameplay looks broken/cropped off. "
-                        "Return JSON: {\"has_clear_face\": bool, \"pass\": bool, \"reason\": \"...\"}."
-                    )
+                qa_prompt = (
+                    f"This side-by-side image shows 3 QA frames (hook | payoff | end) of a 7.3s viral GTA 6 reel rendered for @{cand['broadcaster']}. "
+                    "VERIFY:\n"
+                    "1. Is the top Anton Bold text hook readable at the top in frame 1?\n"
+                    "2. Is the gameplay action centered and visible without severe corruption?\n"
+                    "3. If facecam exists, is the bottom-right facecam overlay positioned cleanly?\n"
+                    "Pass=true unless the visual is black, completely corrupt, or unreadable.\n"
+                    "Return JSON: {\"pass\": bool, \"reason\": \"...\"}."
+                )
                 qa_res = call_ai_json(qa_prompt, media_files=qa_imgs)
             except Exception as exc:
                 msg = f"AI QA error on {post_id}: {exc}"
                 print(msg)
                 RUN_NOTES.append(msg)
-                (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
+                out_video.unlink(missing_ok=True)
                 shutil.rmtree(qa_dir, ignore_errors=True)
-                spec_path.unlink(missing_ok=True)
-                srt_path.unlink(missing_ok=True)
-                proof_path.unlink(missing_ok=True)
-                continue
-            if not qa_res.get("pass") or (use_stack and not qa_res.get("has_clear_face")):
-                append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason') or 'facecam missing/cropped'}")
-                (CLIPS_DIR / f"{post_id}.mp4").unlink(missing_ok=True)
-                shutil.rmtree(qa_dir, ignore_errors=True)
-                spec_path.unlink(missing_ok=True)
-                srt_path.unlink(missing_ok=True)
-                proof_path.unlink(missing_ok=True)
+                out_cover.unlink(missing_ok=True)
+                caption_file.unlink(missing_ok=True)
                 continue
 
-            # Replace raw src path inside spec with placeholder so no /tmp paths are committed
-            spec["src"] = f"source_{post_id}.mp4"
-            spec_path.write_text(json.dumps(spec, indent=2), encoding="utf-8")
+            if not qa_res.get("pass"):
+                append_reject(url, cand["broadcaster"], f"QA failed: {qa_res.get('reason') or 'visual quality check failed'}")
+                out_video.unlink(missing_ok=True)
+                shutil.rmtree(qa_dir, ignore_errors=True)
+                out_cover.unlink(missing_ok=True)
+                caption_file.unlink(missing_ok=True)
+                continue
+
+
 
             caption_hook = (plan.get("caption_hook") or "gta 6 chaos hits different").strip().replace("\u2014", "-")
             caption_hook = fp.HASHTAG_RE.sub("", caption_hook)
