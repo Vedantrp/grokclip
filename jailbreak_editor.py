@@ -247,6 +247,7 @@ def build_jailbreak_reel(
     out_video_path: Path | None = None,
     out_cover_path: Path | None = None,
     caption_path: Path | None = None,
+    caption_text: str | None = None,
 ) -> dict[str, Any]:
     """Re-edit gameplay into an original comedic Reel/Short (up to 59.5s) with anti-hash jailbreak effects."""
     FINAL_DIR.mkdir(parents=True, exist_ok=True)
@@ -449,9 +450,10 @@ def build_jailbreak_reel(
         subprocess.run(cover_cmd, check=True)
 
         # Generate viral caption and first-comment hashtags
-        caption_text = (
-            f"DAY {day_num} - World record pace ruined 😭💀 Follow for Day {day_num + 1} 👇"
-        )
+        if not caption_text:
+            caption_text = (
+                f"DAY {day_num} - World record pace ruined 😭💀 Follow for Day {day_num + 1} 👇"
+            )
         caption_file.write_text(caption_text, encoding="utf-8")
 
         hashtag_text = "#gta6 #gta6clips #gtavi #vice6clips #gaming #speedrun"
