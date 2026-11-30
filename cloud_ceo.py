@@ -293,8 +293,8 @@ def call_ai_json(
         except Exception:
             active_groq = []
         if has_img:
-            vision_pref = [m for m in active_groq if any(k in m.lower() for k in ("qwen3.8", "qwen3", "llama-4", "vision"))]
-            groq_models = list(dict.fromkeys(["qwen/qwen3.8-27b", *vision_pref]))
+            vision_pref = [m for m in active_groq if any(k in m.lower() for k in ("vision", "llama-3.2", "qwen3.8", "qwen3"))]
+            groq_models = list(dict.fromkeys(["llama-3.2-11b-vision-preview", "qwen/qwen3.8-27b", "llama-3.2-90b-vision-preview", *vision_pref]))
         else:
             text_pref = [m for m in active_groq if any(k in m.lower() for k in ("qwen", "llama", "gpt-oss"))]
             groq_models = list(dict.fromkeys([*text_pref, "qwen/qwen3.8-27b"]))[:4]
@@ -923,7 +923,7 @@ def scout_verify_cut_one() -> str | None:
         tmp_dir = Path(tmp)
         checked = 0
         for cand in candidates:
-            if checked >= 8:
+            if checked >= 15:
                 break
             url = cand["url"]
             title = cand["title"]
