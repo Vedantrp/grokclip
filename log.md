@@ -123,3 +123,6 @@
 - `2026-11-30` | `https://www.twitch.tv/baupenner/clip/KnottyCleanPanHoneyBadger-r0DL6UHZpihLicjf` (`@baupenner`) — Rejected: boring/weak (not a real bug/glitch/funny movement/mind-blowing moment)
 - `2026-11-30` | `https://www.twitch.tv/baupenner/clip/StormyBlatantHorseRitzMitz-H5PEb_fVHLkzETI8` (`@baupenner`) — Rejected: boring/weak (not a real bug/glitch/funny movement/mind-blowing moment)
 - `2026-11-30` | `https://www.twitch.tv/ironmouse/clip/DistinctApatheticPineappleSmoocherZ-YnbuHf2WWjXkSlDs` (`@ironmouse`) — Rejected: Not real GTA 6 (GTA V / FiveM)
+- `2026-11-30` | `https://www.twitch.tv/sashagrey/clip/PleasantHardSnakeEagleEye-4WJIULH4u70Ewt0r` (`@sashagrey`) — Rejected: Clip contains no gameplay action (no car flip, crash, or fail); it is a static facecam commentary segment.
+- `2026-11-30` | `https://www.youtube.com/watch?v=wf0NZFCNhyw` (`@laika`) — Rejected: download failed: ERROR: [youtube] wf0NZFCNhyw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-11-30` | `https://www.youtube.com/watch?v=NOHGVFK5LcM` (`@justviiibe`) — Rejected: download failed: ERROR: [youtube] NOHGVFK5LcM: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
