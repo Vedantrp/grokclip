@@ -101,6 +101,22 @@
 
 ---
 
+### GTA-006 — @bratishkinoff (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-01T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/bratishkinoff/clip/SuperEmpathicDragonRuleFive-m-rpWynZMWy6O_YU` (`2026-11-29T16:55:11Z`)
+- **Credit:** `@bratishkinoff (Twitch)`
+- **Proof Frame:** [GTA-006_proof.png](proof_frames/GTA-006_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Scooter Speedrun Gone Wrong`
+- **Caption:** `DAY 3 (PART 2) - He said 'we are going to the airport'... he meant the hospital 🚑 😭 Waited 13 years and they did THIS 💀 Follow for Day 4 👇`
+- **IG First Comment:** `Rate this crash 1-10 🔥`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -149,3 +165,6 @@
 - `2026-11-30` | `https://www.twitch.tv/bratishkinoff/clip/AbnegateRelatedStingrayNotATK-H_gDkDdO_8RIcELZ` (`@bratishkinoff`) — Rejected: sexual/NSFW
 - `2026-11-30` | `https://www.twitch.tv/roger9527/clip/TolerantDreamyPlumberAliens-KvyBGD2BHpy76LGC` (`@roger9527`) — Rejected: Not real GTA 6 (appears to be GTA V / FiveM or similar modded gameplay)
 - `2026-11-30` | `https://www.twitch.tv/deadp47_/clip/SpikyPowerfulDonutBrokeBack-AUeBammUXZ6UtIdh` (`@deadp47_`) — Rejected: Boring/weak content: The clip is a static 'Controller Disconnected' screen with no gameplay action, crashes, or viral moments.
+- `2026-11-30` | `https://www.twitch.tv/donatchottv/clip/SnappyEnchantingZebraPRChase-93ONNolJmi8jcEh2` (`@donatchottv`) — Rejected: transcript blocked by NSFW/spoiler filter
+- `2026-11-30` | `https://www.twitch.tv/everybodyh8zlee/clip/ImpartialVastGalagoPJSalt-sO7su7Nl1IkFC-St` (`@everybodyh8zlee`) — Rejected: Not real GTA 6 (appears to be GTA V / FiveM gameplay)
+- `2026-11-30` | `https://www.twitch.tv/nickeh30/clip/DreamyResoluteGorillaRedCoat-TH28WEfI4l3FLM5C` (`@nickeh30`) — Rejected: Boring/weak content: The clip features slow-paced walking and dialogue ('Don't curse', 'Why are you running') without any high-speed action, car flips, crashes, or significant gameplay fails required for a viral action reel.
