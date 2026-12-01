@@ -182,6 +182,22 @@
 
 ---
 
+### GTA-011 — @cohhcarnage (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-02T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/cohhcarnage/clip/EsteemedSolidShallotWTRuck-GDvzgs-S8UKJYe2C` (`2026-12-01T16:03:35Z`)
+- **Credit:** `@cohhcarnage (Twitch)`
+- **Proof Frame:** [GTA-011_proof.png](proof_frames/GTA-011_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Most Florida Man Zombie Attack Ever`
+- **Caption:** `DAY 6 - POV: You're driving and your passenger turns into a Florida Man 🧟‍♂️🚗 😭 Waited 13 years and they did THIS 💀 Follow for Day 7 👇`
+- **IG First Comment:** `Have you ever had a passenger like this? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -339,3 +355,4 @@
 - `2026-12-01` | `https://www.youtube.com/watch?v=WktEon6xhs0` (`@unfilteredabhi`) — Rejected: download failed: ERROR: [youtube] WktEon6xhs0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-01` | `https://www.youtube.com/watch?v=kz8IXsJzFlw` (`@spideypredatorgaming`) — Rejected: download failed: ERROR: [youtube] kz8IXsJzFlw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-01` | `https://www.twitch.tv/banksatkin/clip/TrustworthySuccessfulPlumberYouWHY-SxxM5FfUt0sK89uO` (`@banksatkin`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.youtube.com/watch?v=dXRBICV6kFU` (`@muaxh03`) — Rejected: download failed: ERROR: [youtube] dXRBICV6kFU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
