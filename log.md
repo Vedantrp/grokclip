@@ -305,3 +305,6 @@
 - `2026-12-01` | `https://www.youtube.com/watch?v=gu8jxcnbiyI` (`@drogoxgamer`) — Rejected: download failed: ERROR: [youtube] gu8jxcnbiyI: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#ho
 - `2026-12-01` | `https://www.twitch.tv/lilypichu/clip/AbnegateFlaccidVampireBuddhaBar-1gY5cc6NENFtWGma` (`@lilypichu`) — Rejected: boring normal gameplay
 - `2026-12-01` | `https://www.twitch.tv/realkatieb/clip/HonorablePreciousAubergineHassaanChop-4bam4jsU2EzDrrFt` (`@realkatieb`) — Rejected: boring normal gameplay
+- `2026-12-01` | `https://www.youtube.com/watch?v=ohynD_mzPH0` (`@crayon_yt`) — Rejected: title blocked by NSFW/spoiler filter
+- `2026-12-01` | `https://www.twitch.tv/agent00/clip/CleanHelpfulPeanutDancingBanana-Pg-rif1eFuYeFt87` (`@agent00`) — Rejected: boring normal gameplay
+- `2026-12-01` | `https://www.twitch.tv/missmikkaa/clip/PiliablePleasantRuffBudBlast-xYKIeZA8dkyrDx8m` (`@missmikkaa`) — Rejected: boring normal gameplay
