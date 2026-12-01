@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-01T06:02:18.927308+00:00",
+  "checked_at_utc": "2026-12-01T06:57:37.567087+00:00",
   "platforms": {
     "instagram": {
       "total_evaluated": 0,
@@ -17,21 +17,21 @@
         {
           "post_id": "GTA-001",
           "post_dt_utc": "2026-11-28T23:30:00+00:00",
-          "age_hours": 54.54,
+          "age_hours": 55.46,
           "views": 2,
           "stuck": true
         },
         {
           "post_id": "GTA-002",
           "post_dt_utc": "2026-11-29T12:30:00+00:00",
-          "age_hours": 41.54,
+          "age_hours": 42.46,
           "views": 18,
           "stuck": true
         },
         {
           "post_id": "GTA-003",
           "post_dt_utc": "2026-11-29T23:30:00+00:00",
-          "age_hours": 30.54,
+          "age_hours": 31.46,
           "views": 0,
           "stuck": true
         }
