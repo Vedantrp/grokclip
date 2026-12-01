@@ -166,6 +166,22 @@
 
 ---
 
+### GTA-010 — @baupenner (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-02T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/baupenner/clip/GleamingObliviousMonkeyTheThing-fdUiWSxpVxNNK3Si` (`2026-12-01T13:18:34Z`)
+- **Credit:** `@baupenner (Twitch)`
+- **Proof Frame:** [GTA-010_proof.png](proof_frames/GTA-010_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Ramp That Broke Him 😂`
+- **Caption:** `DAY 5 (PART 2) - Physics: 1, Streamer: 0 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 6 👇`
+- **IG First Comment:** `Rate this crash 1-10! 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -319,3 +335,7 @@
 - `2026-12-01` | `https://www.youtube.com/watch?v=xIt-jsSIwiI` (`@depackineclips`) — Rejected: download failed: ERROR: [youtube] xIt-jsSIwiI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-01` | `https://www.twitch.tv/ohnepixel/clip/DaintyEndearingFiddleheadsChocolateRain-DAntBYcGD0dwitB-` (`@ohnepixel`) — Rejected: QA failed: The action/payoff frames do not show a high-energy crash, ragdoll, or stunt disaster. Instead, they depict a static scene of a parked car and a close-up of a phone screen, which are boring and static as per the rejection criteria.
 - `2026-12-01` | `https://www.twitch.tv/alanzoka/clip/CrazyUgliestBeaverBIRB-GE-QzcN_d3hMhAra` (`@alanzoka`) — Rejected: boring normal gameplay
+- `2026-12-01` | `https://www.youtube.com/watch?v=twm7ka_AiVQ` (`@gamingvaultelite`) — Rejected: download failed: ERROR: [youtube] twm7ka_AiVQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-01` | `https://www.youtube.com/watch?v=WktEon6xhs0` (`@unfilteredabhi`) — Rejected: download failed: ERROR: [youtube] WktEon6xhs0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-01` | `https://www.youtube.com/watch?v=kz8IXsJzFlw` (`@spideypredatorgaming`) — Rejected: download failed: ERROR: [youtube] kz8IXsJzFlw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-01` | `https://www.twitch.tv/banksatkin/clip/TrustworthySuccessfulPlumberYouWHY-SxxM5FfUt0sK89uO` (`@banksatkin`) — Rejected: boring normal gameplay
