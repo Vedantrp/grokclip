@@ -198,6 +198,22 @@
 
 ---
 
+### GTA-012 — @baupenner (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-03T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/baupenner/clip/RespectfulFaithfulCucumberKappa-8oDCopTvHe4tkX7x` (`2026-12-01T09:42:39Z`)
+- **Credit:** `@baupenner (Twitch)`
+- **Proof Frame:** [GTA-012_proof.png](proof_frames/GTA-012_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Helicopter Crash: 100% Pilot Error`
+- **Caption:** `DAY 6 (PART 2) - I believe I can fly... until I hit the pavement. 🚁💥 😭 Waited 13 years and they did THIS 💀 Follow for Day 7 👇`
+- **IG First Comment:** `Rate this landing 1-10? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -356,3 +372,4 @@
 - `2026-12-01` | `https://www.youtube.com/watch?v=kz8IXsJzFlw` (`@spideypredatorgaming`) — Rejected: download failed: ERROR: [youtube] kz8IXsJzFlw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-01` | `https://www.twitch.tv/banksatkin/clip/TrustworthySuccessfulPlumberYouWHY-SxxM5FfUt0sK89uO` (`@banksatkin`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.youtube.com/watch?v=dXRBICV6kFU` (`@muaxh03`) — Rejected: download failed: ERROR: [youtube] dXRBICV6kFU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=iAh2PIX-O9w` (`@gtavi`) — Rejected: download failed: ERROR: [youtube] iAh2PIX-O9w: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
