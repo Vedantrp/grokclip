@@ -301,3 +301,7 @@
 - `2026-12-01` | `https://www.youtube.com/watch?v=pFm9Y5hyWWU` (`@dailyleonida`) — Rejected: download failed: ERROR: [youtube] pFm9Y5hyWWU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-01` | `https://www.twitch.tv/sypherpk/clip/ArtsyNeighborlyMarrowJonCarnage-MWIXsfykGLE9nlGt` (`@sypherpk`) — Rejected: sexual/NSFW
 - `2026-12-01` | `https://www.twitch.tv/chloeyummyyy/clip/SleepyPuzzledMangoUncleNox-l46SfwqiaJ2MKuFB` (`@chloeyummyyy`) — Rejected: boring normal gameplay
+- `2026-12-01` | `https://www.youtube.com/watch?v=iL5xBoccjR4` (`@tonz`) — Rejected: download failed: ERROR: [youtube] iL5xBoccjR4: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#ho
+- `2026-12-01` | `https://www.youtube.com/watch?v=gu8jxcnbiyI` (`@drogoxgamer`) — Rejected: download failed: ERROR: [youtube] gu8jxcnbiyI: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#ho
+- `2026-12-01` | `https://www.twitch.tv/lilypichu/clip/AbnegateFlaccidVampireBuddhaBar-1gY5cc6NENFtWGma` (`@lilypichu`) — Rejected: boring normal gameplay
+- `2026-12-01` | `https://www.twitch.tv/realkatieb/clip/HonorablePreciousAubergineHassaanChop-4bam4jsU2EzDrrFt` (`@realkatieb`) — Rejected: boring normal gameplay
