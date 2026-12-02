@@ -429,3 +429,10 @@
 - `2026-12-02` | `https://www.twitch.tv/joe_bartolozzi/clip/WanderingJoyousStapleFutureMan-m4_K3X5iLQXRuY4P` (`@joe_bartolozzi`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.twitch.tv/happydies/clip/ViscousTawdrySageNotLikeThis-sdGvAnEE7BzcupyT` (`@happydies`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.twitch.tv/missmikkaa/clip/GorgeousApatheticScallionBrokeBack-n2AIvOvsi8NjRgVE` (`@missmikkaa`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.youtube.com/watch?v=GBJb9YUEbXY` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] GBJb9YUEbXY: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=lNGrnkXqgSM` (`@grumparooz`) — Rejected: download failed: ERROR: [youtube] lNGrnkXqgSM: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=tT2YQmaB9bk` (`@grumparooz`) — Rejected: download failed: ERROR: [youtube] tT2YQmaB9bk: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=R0MdjtBRGtA` (`@creator`) — Rejected: download failed: ERROR: [youtube] R0MdjtBRGtA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.twitch.tv/saber2080/clip/AdorablePowerfulStarCurseLit-mK9lXYTKmNde5OIB` (`@saber2080`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.twitch.tv/baupenner/clip/FrozenRespectfulCrocodileOneHand-qYe7A5ndbcGeK1H8` (`@baupenner`) — Rejected: transcript blocked by NSFW/spoiler filter
+- `2026-12-02` | `https://www.twitch.tv/saber2080/clip/ExuberantHonorableArmadilloOneHand-tJ26EmIkuvt8eG1Z` (`@saber2080`) — Rejected: boring normal gameplay
