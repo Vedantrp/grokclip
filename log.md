@@ -214,6 +214,22 @@
 
 ---
 
+### GTA-013 — @nickeh30 (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-03T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/nickeh30/clip/SaltySleepyArugulaHotPokket-Lqltxkd1iZTAVJXP` (`2026-12-01T21:06:55Z`)
+- **Credit:** `@nickeh30 (Twitch)`
+- **Proof Frame:** [GTA-013_proof.png](proof_frames/GTA-013_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `2 Hours of Work Gone in 2 Seconds 😭`
+- **Caption:** `DAY 7 - He spent 2 hours just to die like this 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 8 👇`
+- **IG First Comment:** `Would you try this stunt? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -405,3 +421,4 @@
 - `2026-12-02` | `https://www.youtube.com/watch?v=pusmEVlJB8c` (`@gta6clipshub`) — Rejected: download failed: ERROR: [youtube] pusmEVlJB8c: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-02` | `https://www.twitch.tv/domingo/clip/ResilientCorrectCaribouTheThing-zEbU-dJ4V4MgnBRD` (`@domingo`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.twitch.tv/bratishkinoff/clip/CrispyGenerousLEDCoolCat-bD1qkjVJo9BqRp1M` (`@bratishkinoff`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.youtube.com/watch?v=lGGlFeYsuiA` (`@gamehive`) — Rejected: download failed: ERROR: [youtube] lGGlFeYsuiA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
