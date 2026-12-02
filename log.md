@@ -422,3 +422,10 @@
 - `2026-12-02` | `https://www.twitch.tv/domingo/clip/ResilientCorrectCaribouTheThing-zEbU-dJ4V4MgnBRD` (`@domingo`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.twitch.tv/bratishkinoff/clip/CrispyGenerousLEDCoolCat-bD1qkjVJo9BqRp1M` (`@bratishkinoff`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.youtube.com/watch?v=lGGlFeYsuiA` (`@gamehive`) — Rejected: download failed: ERROR: [youtube] lGGlFeYsuiA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=7mrAem8rc-k` (`@games_world21`) — Rejected: title blocked by NSFW/spoiler filter
+- `2026-12-02` | `https://www.youtube.com/watch?v=pkPBlBia9sQ` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] pkPBlBia9sQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=8j4GBEfIIxw` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] 8j4GBEfIIxw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=_w4WMw3nfxg` (`@grumparooz`) — Rejected: download failed: ERROR: [youtube] _w4WMw3nfxg: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.twitch.tv/joe_bartolozzi/clip/WanderingJoyousStapleFutureMan-m4_K3X5iLQXRuY4P` (`@joe_bartolozzi`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.twitch.tv/happydies/clip/ViscousTawdrySageNotLikeThis-sdGvAnEE7BzcupyT` (`@happydies`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.twitch.tv/missmikkaa/clip/GorgeousApatheticScallionBrokeBack-n2AIvOvsi8NjRgVE` (`@missmikkaa`) — Rejected: boring normal gameplay
