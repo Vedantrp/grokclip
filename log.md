@@ -444,3 +444,6 @@
 - `2026-12-03` | `https://www.twitch.tv/eliasn97/clip/CuriousTenderWrenchTakeNRG-gTKiyg7OzLdsBpnd` (`@eliasn97`) — Rejected: QA failed: The final payoff frame (Frame 3) is a black screen with a 'Fehler' (Error) message and the text 'That's it!', which constitutes a static, boring, and corrupt ending rather than a high-energy comedic action or crash.
 - `2026-12-03` | `https://www.twitch.tv/sashagrey/clip/InquisitiveFuriousChamoisPeteZarollTie-GYTSpU5I6V83EEbI` (`@sashagrey`) — Rejected: boring normal gameplay
 - `2026-12-03` | `https://www.twitch.tv/rubius/clip/AbstruseShyCardDuDudu-a7C4W78_Tnem9SEe` (`@rubius`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.youtube.com/watch?v=yPR1nv8TtgI` (`@grumparooz`) — Rejected: download failed: ERROR: [youtube] yPR1nv8TtgI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.twitch.tv/voodoosh/clip/BoredInnocentMushroomGingerPower-b9u4sgb1yg2nZLOz` (`@voodoosh`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.twitch.tv/baupenner/clip/AssiduousSquareDogeResidentSleeper-5k3RTDzLvCc2-lMM` (`@baupenner`) — Rejected: boring normal gameplay
