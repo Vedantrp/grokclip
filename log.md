@@ -401,3 +401,7 @@
 - `2026-12-02` | `https://www.youtube.com/watch?v=aeqP3BF2A0I` (`@dakotazvicestories`) — Rejected: download failed: ERROR: [youtube] aeqP3BF2A0I: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-02` | `https://www.twitch.tv/ohnepixel/clip/HeadstrongSmilingChickpeaDancingBanana-AVYBurKX1mjFOYyA` (`@ohnepixel`) — Rejected: boring normal gameplay
 - `2026-12-02` | `https://www.twitch.tv/bratishkinoff/clip/TardyTiredBurritoPartyTime-17uBx8ggSNENL2w9` (`@bratishkinoff`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.youtube.com/watch?v=HiLbAByaWXw` (`@streamheist`) — Rejected: download failed: ERROR: [youtube] HiLbAByaWXw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.youtube.com/watch?v=pusmEVlJB8c` (`@gta6clipshub`) — Rejected: download failed: ERROR: [youtube] pusmEVlJB8c: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-02` | `https://www.twitch.tv/domingo/clip/ResilientCorrectCaribouTheThing-zEbU-dJ4V4MgnBRD` (`@domingo`) — Rejected: boring normal gameplay
+- `2026-12-02` | `https://www.twitch.tv/bratishkinoff/clip/CrispyGenerousLEDCoolCat-bD1qkjVJo9BqRp1M` (`@bratishkinoff`) — Rejected: boring normal gameplay
