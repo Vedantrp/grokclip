@@ -246,6 +246,22 @@
 
 ---
 
+### GTA-015 — @ohnepixel (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-04T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/ohnepixel/clip/OnerousAssiduousVanillaDendiFace-4RzGMLSNSsQEzO_h` (`2026-12-02T17:45:11Z`)
+- **Credit:** `@ohnepixel (Twitch)`
+- **Proof Frame:** [GTA-015_proof.png](proof_frames/GTA-015_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Perfect Escape (Instant Regret) 🚛💀`
+- **Caption:** `DAY 8 - He really said 'I'm gonna be clean' right before getting flattened by a semi-truck 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 9 👇`
+- **IG First Comment:** `What's the fastest way to get Wasted? Let us know below! 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -491,3 +507,8 @@
 - `2026-12-03` | `https://www.youtube.com/watch?v=-DveRC4Lvz4` (`@creator`) — Rejected: download failed: ERROR: [youtube] -DveRC4Lvz4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-03` | `https://www.twitch.tv/baupenner/clip/GiftedSmellyKittenDxAbomb-SEKkVZQm4vU4Ll0f` (`@baupenner`) — Rejected: QA failed: The action/payoff frames (3 and 6) are severely corrupted, appearing as mostly black or dark red screens with unreadable, garbled text (e.g., 'ausser gefectg'). The promised comedic action or crash is not visible, making the video fail the requirement for a clear, high-energy payoff.
 - `2026-12-03` | `https://www.twitch.tv/ohnepixel/clip/MotionlessNeighborlyWaffleDatSheffy-dmv0PqajFxfJGaGY` (`@ohnepixel`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.youtube.com/watch?v=oMVUhQWQaCM` (`@vedantkulkarnigaming`) — Rejected: download failed: ERROR: [youtube] oMVUhQWQaCM: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=P2YbYqxhhjM` (`@gtamaxixing`) — Rejected: download failed: ERROR: [youtube] P2YbYqxhhjM: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=4yflGCSjFI8` (`@a1video`) — Rejected: download failed: ERROR: [youtube] 4yflGCSjFI8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=Ovs6WrqhtEs` (`@clipnovax247momentx`) — Rejected: download failed: ERROR: [youtube] Ovs6WrqhtEs: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=jXcO0SXoqDw` (`@clipnovax247momentx`) — Rejected: download failed: ERROR: [youtube] jXcO0SXoqDw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
