@@ -453,3 +453,7 @@
 - `2026-12-03` | `https://www.twitch.tv/kashi_neko/clip/EagerPuzzledAlpacaKappaWealth-6v93E2Nu0qzAPpNh` (`@kashi_neko`) — Rejected: boring normal gameplay
 - `2026-12-03` | `https://www.twitch.tv/alanzoka/clip/SassyCharmingCrabRaccAttack-EqOKbBLE7zcA_VsA` (`@alanzoka`) — Rejected: boring normal gameplay
 - `2026-12-03` | `https://www.twitch.tv/sashagrey/clip/TastyGenerousSageGOWSkull-arsbX5aw_7EnI4KI` (`@sashagrey`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.youtube.com/watch?v=XoYcdFwfNIM` (`@ghuldistrict`) — Rejected: download failed: ERROR: [youtube] XoYcdFwfNIM: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=wQVVQhEEzSE` (`@gta6radar`) — Rejected: download failed: ERROR: [youtube] wQVVQhEEzSE: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.twitch.tv/rubius/clip/SoftCreativeCaterpillarStrawBeary-dDUWIp3Ieu_BpArI` (`@rubius`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.twitch.tv/punkcafe/clip/BetterSpunkyHornetArgieB8-S8p2EbI7yy7E3FqQ` (`@punkcafe`) — Rejected: QA failed: The action/payoff frames (frames 2 and 3) show a character standing still or walking slowly, which is static and boring. There is no high-energy crash, ragdoll, or comedic fail visible in the provided frames.
