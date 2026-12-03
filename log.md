@@ -447,3 +447,9 @@
 - `2026-12-03` | `https://www.youtube.com/watch?v=yPR1nv8TtgI` (`@grumparooz`) — Rejected: download failed: ERROR: [youtube] yPR1nv8TtgI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-03` | `https://www.twitch.tv/voodoosh/clip/BoredInnocentMushroomGingerPower-b9u4sgb1yg2nZLOz` (`@voodoosh`) — Rejected: boring normal gameplay
 - `2026-12-03` | `https://www.twitch.tv/baupenner/clip/AssiduousSquareDogeResidentSleeper-5k3RTDzLvCc2-lMM` (`@baupenner`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.youtube.com/watch?v=sSw6P_dwc3Y` (`@wildragdoll`) — Rejected: download failed: ERROR: [youtube] sSw6P_dwc3Y: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=-LdzX8FPqHU` (`@ruinedyt`) — Rejected: download failed: ERROR: [youtube] -LdzX8FPqHU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=UL1fQhtUx4w` (`@noahschnapp`) — Rejected: download failed: ERROR: [youtube] UL1fQhtUx4w: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.twitch.tv/kashi_neko/clip/EagerPuzzledAlpacaKappaWealth-6v93E2Nu0qzAPpNh` (`@kashi_neko`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.twitch.tv/alanzoka/clip/SassyCharmingCrabRaccAttack-EqOKbBLE7zcA_VsA` (`@alanzoka`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.twitch.tv/sashagrey/clip/TastyGenerousSageGOWSkull-arsbX5aw_7EnI4KI` (`@sashagrey`) — Rejected: boring normal gameplay
