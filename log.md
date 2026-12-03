@@ -230,6 +230,22 @@
 
 ---
 
+### GTA-014 — @realkatieb (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-04T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/realkatieb/clip/HonestYawningWormFeelsBadMan-P2IV7Jd1iwAWaqJZ` (`2026-12-02T22:35:47Z`)
+- **Credit:** `@realkatieb (Twitch)`
+- **Proof Frame:** [GTA-014_proof.png](proof_frames/GTA-014_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Worst Train Track Stunt Ever 🚂💀`
+- **Caption:** `DAY 7 (PART 2) - She really said 'GIMMIE SUM' and got a WASTED screen instead 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 8 👇`
+- **IG First Comment:** `Rate this crash 1-10 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -464,3 +480,6 @@
 - `2026-12-03` | `https://www.youtube.com/watch?v=S5GDr7osCXI` (`@gta6funnyvideos`) — Rejected: download failed: ERROR: [youtube] S5GDr7osCXI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-03` | `https://www.twitch.tv/ohnepixel/clip/ColorfulAliveCroissantSoonerLater-8Ub3YH006J6HQH5M` (`@ohnepixel`) — Rejected: boring normal gameplay
 - `2026-12-03` | `https://www.twitch.tv/baupenner/clip/PrettiestIcyMeerkatFreakinStinkin-IUtkE39lLQ02OGlV` (`@baupenner`) — Rejected: boring normal gameplay
+- `2026-12-03` | `https://www.youtube.com/watch?v=ZCeBm3pd5nI` (`@ruinedyt`) — Rejected: download failed: ERROR: [youtube] ZCeBm3pd5nI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.youtube.com/watch?v=wP8JDdmE92E` (`@fuby`) — Rejected: download failed: ERROR: [youtube] wP8JDdmE92E: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-03` | `https://www.twitch.tv/ohnepixel/clip/ClearSpoopyPartridgeTooSpicy-OcHiMe6OjZVqykq5` (`@ohnepixel`) — Rejected: boring normal gameplay
