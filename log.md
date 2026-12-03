@@ -262,6 +262,22 @@
 
 ---
 
+### GTA-016 — @realkatieb (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-05T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/realkatieb/clip/AmorphousHorribleParrotHassanChop-eW0mhC_8vX6CNF9O` (`2026-12-02T23:31:17Z`)
+- **Credit:** `@realkatieb (Twitch)`
+- **Proof Frame:** [GTA-016_proof.png](proof_frames/GTA-016_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Lap Dance Loop is a CHORE 😩`
+- **Caption:** `DAY 8 (PART 2) - POV: You're stuck in a loop of the worst mission in GTA 6 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 9 👇`
+- **IG First Comment:** `What's the most annoying mission in GTA 6 so far? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -532,3 +548,6 @@
 - `2026-12-03` | `https://www.youtube.com/watch?v=QY0EcR5EgsU` (`@creator`) — Rejected: download failed: ERROR: [youtube] QY0EcR5EgsU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-03` | `https://www.twitch.tv/baupenner/clip/AdventurousFamousNeanderthalKippa-mXCTiENCK3-xM8Cz` (`@baupenner`) — Rejected: boring normal gameplay
 - `2026-12-03` | `https://www.twitch.tv/bratishkinoff/clip/BetterHeadstrongToothRaccAttack-IR4_1LRFYixQAKB-` (`@bratishkinoff`) — Rejected: boring normal gameplay
+- `2026-12-04` | `https://www.youtube.com/watch?v=uSW70qS68AQ` (`@sskgaming`) — Rejected: download failed: ERROR: [youtube] uSW70qS68AQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=LJq4LmvJNSI` (`@germaintv`) — Rejected: download failed: ERROR: [youtube] LJq4LmvJNSI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.twitch.tv/happydies/clip/ScrumptiousSpinelessEggplantTheTarFu-SnY0Lutg47-Qfcue` (`@happydies`) — Rejected: boring normal gameplay
