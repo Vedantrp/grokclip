@@ -294,6 +294,22 @@
 
 ---
 
+### GTA-018 — @swagg (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-06T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/swagg/clip/TenaciousBoldStingrayKevinTurtle-5ILYbQwk3c3YpWEo` (`2026-12-03T20:50:07Z`)
+- **Credit:** `@swagg (Twitch)`
+- **Proof Frame:** [GTA-018_proof.png](proof_frames/GTA-018_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Sniper Fail: The Fall That Ended It All`
+- **Caption:** `DAY 9 (PART 2) - Never miss a shot if you don't want to miss your life. 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 10 👇`
+- **IG First Comment:** `What's the worst way you've died in GTA? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -594,3 +610,4 @@
 - `2026-12-04` | `https://www.twitch.tv/montanablack88/clip/RamshackleSassyKleeAMPTropPunch-PSMPXMCjmQ3l2m3i` (`@montanablack88`) — Rejected: boring normal gameplay
 - `2026-12-04` | `https://www.youtube.com/watch?v=AhCZxl7nP0g` (`@desiingta`) — Rejected: download failed: ERROR: [youtube] AhCZxl7nP0g: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-04` | `https://www.youtube.com/watch?v=miVUeai4FQ8` (`@clockedoutcriminal`) — Rejected: download failed: ERROR: [youtube] miVUeai4FQ8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=3Zdl0Wg4bQs` (`@kyamomenthai`) — Rejected: download failed: ERROR: [youtube] 3Zdl0Wg4bQs: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
