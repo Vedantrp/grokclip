@@ -278,6 +278,22 @@
 
 ---
 
+### GTA-017 — @dragonboba_vt (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-05T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/dragonboba_vt/clip/ColdTalentedDogAMPTropPunch-Ur10fxQY-mhjU3Wy` (`2026-12-03T22:28:49Z`)
+- **Credit:** `@dragonboba_vt (Twitch)`
+- **Proof Frame:** [GTA-017_proof.png](proof_frames/GTA-017_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Seatbelt Bug That Broke Physics`
+- **Caption:** `DAY 9 - POV: You forgot to wear a seatbelt in GTA 6 🚗💥 😭 Waited 13 years and they did THIS 💀 Follow for Day 10 👇`
+- **IG First Comment:** `Have you ever been ejected from a car like this? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -561,3 +577,7 @@
 - `2026-12-04` | `https://www.twitch.tv/tminnzy/clip/StupidSuperHerbsHeyGuys-eucUPrGUhTD5GtXs` (`@tminnzy`) — Rejected: boring normal gameplay
 - `2026-12-04` | `https://www.twitch.tv/jynxzi/clip/DeadSpikyDonkeyRuleFive-e0GrGpXt9WjyBYQD` (`@jynxzi`) — Rejected: title blocked by NSFW/spoiler filter
 - `2026-12-04` | `https://www.twitch.tv/joe_bartolozzi/clip/ArbitraryAntediluvianEchidnaTheTarFu-NupzY7-qBLkUeA0U` (`@joe_bartolozzi`) — Rejected: transcript blocked by NSFW/spoiler filter
+- `2026-12-04` | `https://www.youtube.com/watch?v=Yrxe4E1I10I` (`@ruinedyt`) — Rejected: download failed: ERROR: [youtube] Yrxe4E1I10I: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=ebhJ-GmZ0nY` (`@creator`) — Rejected: download failed: ERROR: [youtube] ebhJ-GmZ0nY: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=fmpvB3MWiKo` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] fmpvB3MWiKo: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=juZOhLpkSdw` (`@adivex`) — Rejected: download failed: ERROR: [youtube] juZOhLpkSdw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
