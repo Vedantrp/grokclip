@@ -310,6 +310,22 @@
 
 ---
 
+### GTA-019 — @djmariio (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-06T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/djmariio/clip/KawaiiLovelyWasabiM4xHeh-r6y6xOYUXXge-8Ii` (`2026-12-03T20:52:41Z`)
+- **Credit:** `@djmariio (Twitch)`
+- **Proof Frame:** [GTA-019_proof.png](proof_frames/GTA-019_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: The Hoverboard That Broke The Internet`
+- **Caption:** `DAY 10 - He said 'do a loop' and the game said 'nah' 💀 😭 Waited 13 years and they did THIS 💀 Follow for Day 11 👇`
+- **IG First Comment:** `Rate this crash 1-10 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -620,3 +636,8 @@
 - `2026-12-04` | `https://www.twitch.tv/aryssa614/clip/FitStupidMosquitoPeanutButterJellyTime-gG6Vlr8v-UbtvPlP` (`@aryssa614`) — Rejected: boring normal gameplay
 - `2026-12-04` | `https://www.twitch.tv/jynxzi/clip/SpunkyCulturedOryxPhilosoraptor-dzykvhfI-GZgPr8j` (`@jynxzi`) — Rejected: title blocked by NSFW/spoiler filter
 - `2026-12-04` | `https://www.twitch.tv/moistcr1tikal/clip/PricklyMoralClipzBIRB-ZWURL3Hj8zKY7cyQ` (`@moistcr1tikal`) — Rejected: boring normal gameplay
+- `2026-12-04` | `https://www.youtube.com/watch?v=uOjqkUEHe9Y` (`@maturemindedgamers`) — Rejected: download failed: ERROR: [youtube] uOjqkUEHe9Y: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=UFea2IAvtFg` (`@technofanhighlights`) — Rejected: download failed: ERROR: [youtube] UFea2IAvtFg: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=7yo1boiuBHI` (`@leaks`) — Rejected: download failed: ERROR: [youtube] 7yo1boiuBHI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=cJvl9fWP2_8` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] cJvl9fWP2_8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-04` | `https://www.youtube.com/watch?v=0ln9mdBC9TA` (`@1v4rohit`) — Rejected: download failed: ERROR: [youtube] 0ln9mdBC9TA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
