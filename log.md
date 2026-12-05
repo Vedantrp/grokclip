@@ -342,6 +342,22 @@
 
 ---
 
+### GTA-021 — @dumpert (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-07T18:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/dumpert/clip/BoringFreezingCobraDancingBanana-QvATGiSO1w8NJDvY` (`2026-12-04T15:17:49Z`)
+- **Credit:** `@dumpert (Twitch)`
+- **Proof Frame:** [GTA-021_proof.png](proof_frames/GTA-021_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6 Car Launch Glitch - Streamer Reacts`
+- **Caption:** `DAY 11 - GTA 6 physics are already breaking the internet 🚗💥 😭 Waited 13 years and they did THIS 💀 Follow for Day 12 👇`
+- **IG First Comment:** `Have you seen this GTA 6 glitch yet? 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -665,3 +681,13 @@
 - `2026-12-05` | `https://www.youtube.com/watch?v=C3sb4dPF-5o` (`@creator`) — Rejected: download failed: ERROR: [youtube] C3sb4dPF-5o: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-05` | `https://www.youtube.com/watch?v=lSKfCbYurYI` (`@creator`) — Rejected: download failed: ERROR: [youtube] lSKfCbYurYI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-05` | `https://www.youtube.com/watch?v=oFU7i4z_V2Y` (`@creator`) — Rejected: download failed: ERROR: [youtube] oFU7i4z_V2Y: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=t87hQO9_LRQ` (`@nm_verse`) — Rejected: download failed: ERROR: [youtube] t87hQO9_LRQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=9u5DIpJ1Le8` (`@akawain`) — Rejected: download failed: ERROR: [youtube] 9u5DIpJ1Le8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=SfPcGIC46tU` (`@vigamingclips`) — Rejected: download failed: ERROR: [youtube] SfPcGIC46tU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=xStcLetPAgs` (`@gamers_reaction`) — Rejected: download failed: ERROR: [youtube] xStcLetPAgs: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=A7NbGT1jK08` (`@lifeelectronics`) — Rejected: download failed: ERROR: [youtube] A7NbGT1jK08: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=Bh3y0IYpjCQ` (`@feastforsoldiyar`) — Rejected: download failed: ERROR: [youtube] Bh3y0IYpjCQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=Cx1efSALcEA` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] Cx1efSALcEA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=3p57J7Od3lo` (`@christiankonopatzki`) — Rejected: download failed: ERROR: [youtube] 3p57J7Od3lo: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=8YY48mq44bU` (`@mrmaui`) — Rejected: download failed: ERROR: [youtube] 8YY48mq44bU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=wGszDmQI3y4` (`@openshorts`) — Rejected: download failed: ERROR: [youtube] wGszDmQI3y4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
