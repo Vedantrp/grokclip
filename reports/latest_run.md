@@ -1,7 +1,7 @@
-# Cloud CEO Run — 2026-12-05 06:31 IST
-- **Quiet Hours:** Yes (23:00-07:00 IST) | **Critical Alert:** False
+# Cloud CEO Run — 2026-12-05 07:32 IST
+- **Quiet Hours:** No | **Critical Alert:** False
 - **Published this run:** None
-- **Synced newly-live rows:** 1
+- **Synced newly-live rows:** 0
 - **Learn question:** Skipped / already logged today
 - **Scout/Cut:** None queued this cycle
 - **Cleanup:** Nothing expired
