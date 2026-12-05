@@ -326,6 +326,22 @@
 
 ---
 
+### GTA-020 — @baupenner (Cloud Auto-Cut)
+- **Date / Time (IST):** `2026-12-07T05:00:00+05:30` (queued)
+- **Approval:** **CLOUD AUTO-APPROVED** (Vision QA passed)
+- **Source URL & Created At:** `https://www.twitch.tv/baupenner/clip/AmorphousTameGrassLitty-NNGJae7HS6l-XO04` (`2026-12-04T13:21:34Z`)
+- **Credit:** `@baupenner (Twitch)`
+- **Proof Frame:** [GTA-020_proof.png](proof_frames/GTA-020_proof.png) ()
+- **Pillar / Experiment:** gta6_funny
+- **Send Test:** 
+- **Hook Text:** `""`
+- **YT Title:** `GTA 6: Full Throttle Cone Dodging Fail`
+- **Caption:** `DAY 10 (PART 2) - POV: You're trying to beat the construction crew but the cones have other plans 🚗💨 😭 Waited 13 years and they did THIS 💀 Follow for Day 11 👇`
+- **IG First Comment:** `Rate this drift 1-10! 👇`
+- **Live Links:** `IG: queued | YT: queued`
+
+---
+
 ## Scout Rejects Log
 
 - `2026-11-28` | `https://www.youtube.com/watch?v=VuYaJxmKwbE` (`DarkViperAU Clips`) — Rejected: potential Lucia story-ending spoiler (`The Perfect Ending for Lucia`).
@@ -641,3 +657,11 @@
 - `2026-12-04` | `https://www.youtube.com/watch?v=7yo1boiuBHI` (`@leaks`) — Rejected: download failed: ERROR: [youtube] 7yo1boiuBHI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-04` | `https://www.youtube.com/watch?v=cJvl9fWP2_8` (`@darkviperauclips`) — Rejected: download failed: ERROR: [youtube] cJvl9fWP2_8: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
 - `2026-12-04` | `https://www.youtube.com/watch?v=0ln9mdBC9TA` (`@1v4rohit`) — Rejected: download failed: ERROR: [youtube] 0ln9mdBC9TA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=wElBlr929P4` (`@viceepulsegta`) — Rejected: download failed: ERROR: [youtube] wElBlr929P4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=JF_r-ujz2n0` (`@adamhartgaming`) — Rejected: download failed: ERROR: [youtube] JF_r-ujz2n0: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=sv1nxK6iPiU` (`@ravixo`) — Rejected: download failed: ERROR: [youtube] sv1nxK6iPiU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=IhuY5ohg5KA` (`@wildragdoll`) — Rejected: download failed: ERROR: [youtube] IhuY5ohg5KA: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=0jQ9Z6G3hz4` (`@creator`) — Rejected: download failed: ERROR: [youtube] 0jQ9Z6G3hz4: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=C3sb4dPF-5o` (`@creator`) — Rejected: download failed: ERROR: [youtube] C3sb4dPF-5o: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=lSKfCbYurYI` (`@creator`) — Rejected: download failed: ERROR: [youtube] lSKfCbYurYI: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
+- `2026-12-05` | `https://www.youtube.com/watch?v=oFU7i4z_V2Y` (`@creator`) — Rejected: download failed: ERROR: [youtube] oFU7i4z_V2Y: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://gi
